@@ -1,5 +1,5 @@
 /**
- * Star Plus Travels - AI Concierge ("Starplus Assistant")
+ * Star Plus Travels - Dinu ("Ask Dinu" Travel Assistant)
  * TAMM Luxury Architecture & Conversational Chat Engine
  * Grounded Knowledge Base, Bilingual Support (English & Sinhala),
  * Floating Orb Launcher Positioned Above Floating WhatsApp Widget,
@@ -48,12 +48,12 @@
 
   const I18N = {
     en: {
-      launcherText: "AI Concierge",
-      launcherTooltip: "Starplus AI Luxury Concierge",
-      brandPill: "STARPLUS AI CONCIERGE",
+      launcherText: "Ask Dinu",
+      launcherTooltip: "Ask Dinu",
+      brandPill: "Dinu — Travel Assistant",
       status: "Live Assistance",
-      greetingTitle: "Hi Traveler",
-      greetingSubtitle: "How can I help you today?",
+      greetingTitle: "Hi! I'm Dinu",
+      greetingSubtitle: "Your Star Plus Travel assistant. How can I help plan your trip today?",
       card1Title: "What can you do for me?",
       card1Sub: "Explore tour curation, visas & bespoke travel",
       card1Query: "What can you do for me?",
@@ -71,21 +71,21 @@
         { label: "Tabby 0% Installments", query: "How do Tabby 0% interest installments work?" },
         { label: "Airport VIP Transfers", query: "Do you arrange flights and private luxury transfers?" }
       ],
-      placeholder: "Ask me about tours, visas, pricing...",
+      placeholder: "Ask Dinu anything about tours, visas, or packages...",
       send: "Send",
       waHandoffBarText: "Forward chat to WhatsApp Concierge",
       waHandoffBtn: "WhatsApp Concierge",
-      waPreMessage: "Hi Starplus Travels, I was chatting with Starplus AI Concierge about: ",
-      disclaimer: "Starplus AI Concierge is trained to assist with luxury travel and visa inquiries. Verify critical travel dates with our team.",
-      typingLabel: "Starplus AI is formulating a response..."
+      waPreMessage: "Hi Starplus Travels, I was chatting with Dinu about: ",
+      disclaimer: "Dinu is trained to assist with luxury travel and visa inquiries. Verify critical travel dates with our team.",
+      typingLabel: "Dinu is formulating a response..."
     },
     si: {
-      launcherText: "AI සහයක",
-      launcherTooltip: "Starplus සුඛෝපභෝගී AI සංචාරක සහයක",
-      brandPill: "STARPLUS AI සහයක",
+      launcherText: "Ask Dinu",
+      launcherTooltip: "Ask Dinu",
+      brandPill: "Dinu — සංචාරක සහයක",
       status: "ක්ෂණික සේවාව",
-      greetingTitle: "ආයුබෝවන් සංචාරකය",
-      greetingSubtitle: "අද මම ඔබට කෙසේ සහය විය හැකිද?",
+      greetingTitle: "ආයුබෝවන්! මම Dinu",
+      greetingSubtitle: "ඔබගේ Star Plus Travel සහයකයා. අද ඔබගේ සංචාරය සැලසුම් කිරීමට මම කෙසේ සහය විය හැකිද?",
       card1Title: "මට ලැබෙන සේවාවන් මොනවාද?",
       card1Sub: "සංචාරක සැලසුම්, වීසා සහ සුඛෝපභෝගී සේවාවන්",
       card1Query: "මට ලබාගත හැකි සේවාවන් මොනවාද?",
@@ -103,13 +103,13 @@
         { label: "Tabby 0% පොලී රහිත ගෙවීම්", query: "Tabby 0% පොලී රහිත ගෙවීම් පහසුකම ක්‍රියාත්මක වන්නේ කෙසේද?" },
         { label: "ගුවන් ප්‍රවේශපත්‍ර සහ ප්‍රවාහන", query: "ගුවන් ප්‍රවේශපත්‍ර සහ සුඛෝපභෝගී ප්‍රවාහන පහසුකම් සපයනවාද?" }
       ],
-      placeholder: "පැකේජ, වීසා හෝ සංචාරක තොරතුරු අසන්න...",
+      placeholder: "සංචාර, වීසා හෝ පැකේජ ගැන Dinu ගෙන් ඕනෑම දෙයක් අසන්න...",
       send: "යවන්න",
       waHandoffBarText: "WhatsApp ඔස්සේ සාකච්ඡාව ඉදිරියට ගෙනයන්න",
       waHandoffBtn: "WhatsApp සහයක",
-      waPreMessage: "හෙලෝ Starplus Travels, මම Starplus AI සහයකයා සමග සාකච්ඡා කළෙමි: ",
-      disclaimer: "Starplus AI සහයකයා සුඛෝපභෝගී සංචාර සහ වීසා තොරතුරු සඳහා සකසා ඇත. නිශ්චිත සංචාරක දින අප කණ්ඩායම සමඟ තහවුරු කරගන්න.",
-      typingLabel: "Starplus AI පිළිතුර සකසමින් සිටී..."
+      waPreMessage: "හෙලෝ Starplus Travels, මම Dinu සමග සාකච්ඡා කළෙමි: ",
+      disclaimer: "Dinu සුඛෝපභෝගී සංචාර සහ වීසා තොරතුරු සඳහා සකසා ඇත. නිශ්චිත සංචාරක දින අප කණ්ඩායම සමඟ තහවුරු කරගන්න.",
+      typingLabel: "Dinu පිළිතුර සකසමින් සිටී..."
     }
   };
 
@@ -145,18 +145,36 @@
     const q = rawQuery.toLowerCase();
     const lang = targetLang || (isSinhalaQuery(rawQuery) ? 'si' : getActiveLanguage());
 
+    // 0. Identity / Who are you?
+    if (q.includes('who are you') || q.includes('your name') || q.includes('who am i speaking') || q.includes('who is this') || q.includes('dinu') || q.includes('ඔබ කවුද') || q.includes('නම මොකක්ද')) {
+      if (lang === 'si') {
+        return {
+          text: `ආයුබෝවන්! මම **Dinu**, Star Plus Travel & Tourism LLC හි ඔබගේ පුද්ගලික සංචාරක සහයකයා.\n\nමට ඔබට ශ්‍රී ලංකා සුඛෝපභෝගී සංචාරක පැකේජ, UAE සංචාරක වීසා (දින 30/60), සුවිශේෂී සංචාරක සැලසුම් සහ ගුවන් ප්‍රවේශපත්‍ර සම්බන්ධයෙන් ක්ෂණිකව සහය විය හැක. අද ඔබගේ සංචාරය සැලසුම් කිරීමට මම කෙසේ උදව් කරන්නද?`,
+          actionLabel: "පැකේජ බලන්න",
+          actionUrl: "/packages.html",
+          handoffTopic: "Chat with Dinu"
+        };
+      }
+      return {
+        text: `Hi! I'm **Dinu**, your Star Plus Travel assistant.\n\nI can help you plan bespoke Sri Lanka holiday circuits, arrange fast-track UAE tourist visas (30/60 days), organize VIP airport transfers, and answer questions about our 0% Tabby installment plans. How can I help plan your trip today?`,
+        actionLabel: "Explore Premier Packages",
+        actionUrl: "/packages.html",
+        handoffTopic: "Chat with Dinu"
+      };
+    }
+
     // 1. "What can you do for me?" / Capability Overview
     if (q.includes('what can you do') || q.includes('do for me') || q.includes('capabilities') || q.includes('සේවාවන් මොනවාද') || q.includes('කරන්න පුළුවන් මොනවද')) {
       if (lang === 'si') {
         return {
-          text: `මම ඔබගේ පුද්ගලික **Starplus සුඛෝපභෝගී AI සංචාරක උපදේශකයා** වෙමි. මට ඔබට පහත සේවාවන් ක්ෂණිකව ලබාදිය හැක:\n\n• **ශ්‍රී ලංකා පෞද්ගලික චාරිකා:** තරු 4/5 හෝටල්, කැපවූ රියදුරු-මඟපෙන්වන්නන් සහ සුවිශේෂී මාර්ග (සීගිරිය, නුවරඑළිය, ඇල්ල, යාල).\n• **UAE සංචාරක වීසා (දින 30/60):** පැය 24–48 කින් කඩිනම් නිකුත් කිරීම සහ සහතික කළ අනුමැතිය.\n• **සුවිශේෂී සංචාරක සැලසුම් (Custom Itineraries):** ඔබගේ කැමැත්ත සහ අයවැය අනුව විනාඩි 5කින් සැලසුම් කිරීම.\n• **ගුවන් ප්‍රවේශපත්‍ර & VIP ප්‍රවාහන:** ඩුබායි සහ කොළඹ ගුවන් තොටුපළ VIP පිළිගැනීම් සහ සුඛෝපභෝගී මෝටර් රථ.\n• **0% Tabby පහසුකම:** ඕනෑම මුදලක් පොලී රහිතව මාස 4ක කොටස් වශයෙන් ගෙවීමේ හැකියාව.\n\nඅද ඔබගේ සැලසුම් ආරම්භ කිරීමට කැමතිද?`,
+          text: `ආයුබෝවන්! මම **Dinu**, ඔබගේ පුද්ගලික **Star Plus Travel සහයකයා** වෙමි. මට ඔබට පහත සේවාවන් ක්ෂණිකව ලබාදිය හැක:\n\n• **ශ්‍රී ලංකා පෞද්ගලික චාරිකා:** තරු 4/5 හෝටල්, කැපවූ රියදුරු-මඟපෙන්වන්නන් සහ සුවිශේෂී මාර්ග (සීගිරිය, නුවරඑළිය, ඇල්ල, යාල).\n• **UAE සංචාරක වීසා (දින 30/60):** පැය 24–48 කින් කඩිනම් නිකුත් කිරීම සහ සහතික කළ අනුමැතිය.\n• **සුවිශේෂී සංචාරක සැලසුම් (Custom Itineraries):** ඔබගේ කැමැත්ත සහ අයවැය අනුව විනාඩි 5කින් සැලසුම් කිරීම.\n• **ගුවන් ප්‍රවේශපත්‍ර & VIP ප්‍රවාහන:** ඩුබායි සහ කොළඹ ගුවන් තොටුපළ VIP පිළිගැනීම් සහ සුඛෝපභෝගී මෝටර් රථ.\n• **0% Tabby පහසුකම:** ඕනෑම මුදලක් පොලී රහිතව මාස 4ක කොටස් වශයෙන් ගෙවීමේ හැකියාව.\n\nඅද ඔබගේ සැලසුම් ආරම්භ කිරීමට කැමතිද?`,
           actionLabel: "සියලුම පැකේජ බලන්න",
           actionUrl: "/packages.html",
           handoffTopic: "Starplus Services Overview"
         };
       }
       return {
-        text: `I am your dedicated **Starplus Luxury AI Concierge**, tailored to curate seamless, end-to-end travel experiences:\n\n• **Curated Sri Lanka Circuits:** Private multi-day journeys featuring boutique 4/5★ resorts, personal chauffeur-guides, scenic highland trains, and Yala wildlife safaris.\n• **Official UAE Tourist Visas:** Rapid 30-Day & 60-Day visit permits with 24–48hr turnaround and zero paperwork friction.\n• **Bespoke Itinerary Planning:** 100% tailor-made day-by-day luxury routes built around your pace, dates, and party size.\n• **VIP Airport & Flight Logistics:** Worldwide airline ticketing and premium executive transfers in Dubai (DXB) and Colombo (BIA).\n• **Flexible 0% Tabby Financing:** Split holiday packages or visa fees into 4 interest-free monthly installments.\n\nHow would you like to begin your journey today?`,
+        text: `Hi! I'm **Dinu**, your dedicated **Star Plus Travel assistant**, here to curate seamless, end-to-end travel experiences:\n\n• **Curated Sri Lanka Circuits:** Private multi-day journeys featuring boutique 4/5★ resorts, personal chauffeur-guides, scenic highland trains, and Yala wildlife safaris.\n• **Official UAE Tourist Visas:** Rapid 30-Day & 60-Day visit permits with 24–48hr turnaround and zero paperwork friction.\n• **Bespoke Itinerary Planning:** 100% tailor-made day-by-day luxury routes built around your pace, dates, and party size.\n• **VIP Airport & Flight Logistics:** Worldwide airline ticketing and premium executive transfers in Dubai (DXB) and Colombo (BIA).\n• **Flexible 0% Tabby Financing:** Split holiday packages or visa fees into 4 interest-free monthly installments.\n\nHow would you like to begin your journey today?`,
         actionLabel: "Explore Premier Packages",
         actionUrl: "/packages.html",
         handoffTopic: "Starplus Services Overview"
@@ -334,8 +352,8 @@
     launcher.className = 'starplus-assistant-launcher';
     launcher.setAttribute('role', 'button');
     launcher.setAttribute('tabindex', '0');
-    launcher.setAttribute('aria-label', 'Open Starplus AI Concierge');
-    launcher.setAttribute('title', t.launcherText);
+    launcher.setAttribute('aria-label', 'Ask Dinu');
+    launcher.setAttribute('title', 'Ask Dinu');
     launcher.setAttribute('data-tooltip', t.launcherText);
     launcher.innerHTML = `
       <div class="tamm-launcher-orb"></div>
@@ -347,7 +365,7 @@
     panel.id = 'starplusAssistantPanel';
     panel.className = 'starplus-assistant-panel hidden';
     panel.setAttribute('role', 'dialog');
-    panel.setAttribute('aria-label', 'Starplus AI Concierge Dialog');
+    panel.setAttribute('aria-label', 'Dinu — Travel Assistant Dialog');
     panel.innerHTML = `
       <!-- Top Bar with Close Button (✕) -->
       <div class="concierge-top-bar flex items-center justify-between px-4 py-3 border-b select-none flex-shrink-0">
@@ -361,8 +379,8 @@
           type="button" 
           id="assistantMinimizeBtn" 
           onclick="typeof closeConciergeModal === 'function' ? closeConciergeModal() : (window.StarplusAssistant && window.StarplusAssistant.close())" 
-          aria-label="Close concierge" 
-          title="Close concierge"
+          aria-label="Close Dinu" 
+          title="Close Dinu"
           class="w-8 h-8 rounded-full bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition-all border border-slate-700/50 hover:scale-105 active:scale-95 cursor-pointer"
         >
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -461,7 +479,7 @@
         </div>
         <a 
           id="assistantWaHandoffLink"
-          href="https://wa.me/${CONFIG.phone}?text=${encodeURIComponent('Hi Starplus Travels, I was chatting with Starplus AI Concierge and would like to speak to a specialist.')}"
+          href="https://wa.me/${CONFIG.phone}?text=${encodeURIComponent('Hi Starplus Travels, I was chatting with Dinu and would like to speak to a specialist.')}"
           target="_blank"
           rel="noopener noreferrer"
           class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#25D366]/15 hover:bg-[#25D366]/25 text-[#25D366] text-xs font-bold border border-[#25D366]/35 transition-all flex-shrink-0"

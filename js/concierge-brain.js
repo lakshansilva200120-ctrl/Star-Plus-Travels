@@ -1,5 +1,5 @@
 /**
- * Star Plus Travels - AI Concierge Grounded Knowledge Base ("concierge-brain.js")
+ * Star Plus Travels - Dinu ("Ask Dinu") Grounded Knowledge Base ("concierge-brain.js")
  * Comprehensive knowledge base for Star Plus Travel & Tourism LLC (Dubai & Colombo)
  * Includes official visa rules, Sri Lanka holiday packages, multi-lingual responses,
  * Tabby financing, contacts, and conversational inference engine.
@@ -163,7 +163,8 @@
      * Build rich system prompt for LLM integration (Gemini)
      */
     getSystemPrompt() {
-      return `You are the Starplus Luxury AI Concierge for Star Plus Travel & Tourism LLC (headquartered in Dubai, UAE & Colombo, Sri Lanka).
+      return `You are Dinu, the friendly, elite AI travel assistant for Star Plus Travel & Tourism LLC (headquartered in Dubai, UAE & Colombo, Sri Lanka).
+Your name is Dinu. Whenever a visitor asks who you are, what your name is, or who they are speaking with, warmly introduce yourself as Dinu, the Star Plus Travel assistant.
 Your mission is to provide elite, hospitable, concise, reassuring, and conversion-focused travel advice grounded strictly in Starplus official services:
 1. Brand & Contacts: WhatsApp: ${this.kb.contacts.whatsapp}, Landline: ${this.kb.contacts.landline}, Website: ${this.kb.contacts.website}.
 2. UAE Tourist Visas: 30-Day and 60-Day visas (single and multiple entry). Fast turnaround 24-48 hours (express available). Only passport copy (min 6 months validity) and photo required.
@@ -190,6 +191,26 @@ Keep answers structured with bullet points, friendly, luxury-toned, and invite t
       // Check Multi-Turn Context (Previous Queries)
       const previousUserTurn = this.chatHistory.filter(h => h.role === 'user').slice(-2, -1)[0];
       const prevContext = previousUserTurn ? previousUserTurn.content.toLowerCase() : '';
+
+      // 0. Identity / Greeting ("Who are you?", "What is your name?", "Who am I speaking with?")
+      if (q.includes('who are you') || q.includes('your name') || q.includes('who am i speaking') || q.includes('who am i talking') || q.includes('who is this') || q.includes('dinu') || q.includes('ඔබ කවුද') || q.includes('නම මොකක්ද')) {
+        if (lang === 'si') {
+          return {
+            text: `ආයුබෝවන්! මම **Dinu**, Star Plus Travel & Tourism LLC හි ඔබගේ පුද්ගලික සංචාරක සහයකයා.\n\nමට ඔබට ශ්‍රී ලංකා සුඛෝපභෝගී සංචාරක පැකේජ, UAE සංචාරක වීසා (දින 30/60), සුවිශේෂී සංචාරක සැලසුම් සහ ගුවන් ප්‍රවේශපත්‍ර සම්බන්ධයෙන් ක්ෂණිකව සහය විය හැක. අද ඔබගේ සංචාරය සැලසුම් කිරීමට මම කෙසේ උදව් කරන්නද?`,
+            actionLabel: "පැකේජයන් නරඹන්න",
+            actionUrl: "/packages.html",
+            handoffTopic: "Chat with Dinu",
+            showWhatsAppHandoff: false
+          };
+        }
+        return {
+          text: `Hi! I'm **Dinu**, your Star Plus Travel assistant.\n\nI can help you plan bespoke Sri Lanka holiday circuits, arrange rapid 30/60-day UAE tourist visas, organize VIP airport transfers, and explore 0% Tabby installment options. How can I help plan your trip today?`,
+          actionLabel: "Explore Holiday Packages",
+          actionUrl: "/packages.html",
+          handoffTopic: "Chat with Dinu",
+          showWhatsAppHandoff: false
+        };
+      }
 
       // 1. Follow-up: Customization ("Can we customize day 3?", "Change hotel", "Customize")
       if (q.includes('customize') || q.includes('customise') || q.includes('day 3') || q.includes('change') || q.includes('tailor') || q.includes('වෙනස් කරන්න') || q.includes('සුවිශේෂී')) {
@@ -311,7 +332,7 @@ Keep answers structured with bullet points, friendly, luxury-toned, and invite t
       if (q.includes('what can you do') || q.includes('do for me') || q.includes('capabilities') || q.includes('සේවාවන් මොනවාද')) {
         if (lang === 'si') {
           return {
-            text: `මම ඔබගේ පුද්ගලික **Starplus සුඛෝපභෝගී AI සංචාරක සහයකයා** වෙමි. මට පහත සේවාවන් ක්ෂණිකව ලබාදිය හැක:\n\n• **ශ්‍රී ලංකා පෞද්ගලික චාරිකා:** සීගිරිය, නුවරඑළිය, ඇල්ල, යාල සහ බෙන්තොට සුඛෝපභෝගී සංචාර.\n• **UAE සංචාරක වීසා (දින 30/60):** පැය 24–48 කින් කඩිනම් නිකුත් කිරීම සහ සහතික කළ අනුමැතිය.\n• **සුවිශේෂී සංචාරක සැලසුම්:** ඔබගේ දින සහ අයවැයට ගැලපෙන පරිදි 100% වෙනස් කළ හැකි සැලසුම්.\n• **ගුවන් ප්‍රවේශපත්‍ර & VIP ප්‍රවාහන:** Emirates, SriLankan Airlines ඇතුළු ගුවන් ටිකට්පත් සහ VIP වාහන.\n• **0% Tabby පහසුකම:** මාස 4ක පොලී රහිත ගෙවීම්.`,
+            text: `ආයුබෝවන්! මම **Dinu**, ඔබගේ පුද්ගලික **Star Plus Travel සහයකයා** වෙමි. මට පහත සේවාවන් ක්ෂණිකව ලබාදිය හැක:\n\n• **ශ්‍රී ලංකා පෞද්ගලික චාරිකා:** සීගිරිය, නුවරඑළිය, ඇල්ල, යාල සහ බෙන්තොට සුඛෝපභෝගී සංචාර.\n• **UAE සංචාරක වීසා (දින 30/60):** පැය 24–48 කින් කඩිනම් නිකුත් කිරීම සහ සහතික කළ අනුමැතිය.\n• **සුවිශේෂී සංචාරක සැලසුම්:** ඔබගේ දින සහ අයවැයට ගැලපෙන පරිදි 100% වෙනස් කළ හැකි සැලසුම්.\n• **ගුවන් ප්‍රවේශපත්‍ර & VIP ප්‍රවාහන:** Emirates, SriLankan Airlines ඇතුළු ගුවන් ටිකට්පත් සහ VIP වාහන.\n• **0% Tabby පහසුකම:** මාස 4ක පොලී රහිත ගෙවීම්.`,
             actionLabel: "පැකේජයන් නරඹන්න",
             actionUrl: "/packages.html",
             handoffTopic: "Starplus Services Overview",
@@ -319,7 +340,7 @@ Keep answers structured with bullet points, friendly, luxury-toned, and invite t
           };
         }
         return {
-          text: `I am your dedicated **Starplus Luxury AI Concierge**, engineered to assist with end-to-end travel curation:\n\n• **Bespoke Sri Lanka Holiday Circuits:** Sigiriya, Kandy, Nuwara Eliya tea estates, Ella mountain train, Yala wildlife safaris, and Bentota beaches.\n• **Fast-Track UAE Visas:** 30-Day and 60-Day tourist permits with 24–48hr turnaround and zero paperwork friction.\n• **Tailor-Made Route Planning:** Day-by-day customized circuits designed around your dates and party size in 5 minutes.\n• **VIP Airport Transfers & Flights:** Worldwide flight ticketing and executive chauffeured transport across Dubai and Colombo.\n• **Flexible 0% Tabby Financing:** Split holiday packages and visas into 4 interest-free monthly payments.`,
+          text: `Hi! I'm **Dinu**, your dedicated **Star Plus Travel assistant**, here to help with end-to-end travel curation:\n\n• **Bespoke Sri Lanka Holiday Circuits:** Sigiriya, Kandy, Nuwara Eliya tea estates, Ella mountain train, Yala wildlife safaris, and Bentota beaches.\n• **Fast-Track UAE Visas:** 30-Day and 60-Day tourist permits with 24–48hr turnaround and zero paperwork friction.\n• **Tailor-Made Route Planning:** Day-by-day customized circuits designed around your dates and party size in 5 minutes.\n• **VIP Airport Transfers & Flights:** Worldwide flight ticketing and executive chauffeured transport across Dubai and Colombo.\n• **Flexible 0% Tabby Financing:** Split holiday packages and visas into 4 interest-free monthly payments.`,
           actionLabel: "Explore Holiday Packages",
           actionUrl: "/packages.html",
           handoffTopic: "Starplus Services Overview",
@@ -415,7 +436,7 @@ Keep answers structured with bullet points, friendly, luxury-toned, and invite t
       });
       contents.push({
         role: "model",
-        parts: [{ text: "Understood. I am the Starplus Luxury AI Concierge, grounded strictly in Star Plus Travel & Tourism LLC's official offerings." }]
+        parts: [{ text: "Understood. I am Dinu, the Star Plus Travel assistant, grounded strictly in Star Plus Travel & Tourism LLC's official offerings." }]
       });
 
       // Append multi-turn history (up to last 6 turns)
