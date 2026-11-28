@@ -106,6 +106,104 @@
       background-color: rgba(2, 6, 23, 0.95) !important;
       border-color: rgba(245, 158, 11, 0.5) !important;
     }
+
+    /* Scheduled Birthday Celebration Banner for Dinu */
+    #dinu-birthday-banner {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      pointer-events: auto;
+    }
+    #dinu-birthday-banner.is-active {
+      display: flex;
+    }
+    .dinu-bday-pill {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.45rem 1.25rem;
+      border-radius: 9999px;
+      background: linear-gradient(120deg, rgba(251, 191, 36, 0.16), rgba(236, 72, 153, 0.2), rgba(34, 211, 238, 0.18), rgba(251, 113, 133, 0.18));
+      background-size: 300% 300%;
+      border: 1px solid rgba(251, 191, 36, 0.5);
+      box-shadow:
+        0 0 18px rgba(236, 72, 153, 0.28),
+        0 0 32px rgba(251, 191, 36, 0.18),
+        inset 0 0 12px rgba(34, 211, 238, 0.12);
+      animation: dinuGradientShift 5s ease infinite, dinuAuraPulse 2.8s ease-in-out infinite;
+      white-space: nowrap;
+      overflow: visible;
+    }
+    .dinu-bday-text {
+      font-family: 'Montserrat', 'Plus Jakarta Sans', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      background: linear-gradient(90deg, #fde047 0%, #fb7185 28%, #f472b6 50%, #22d3ee 75%, #fbbf24 100%);
+      background-size: 220% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: dinuTextShimmer 3.5s linear infinite;
+    }
+    .dinu-bday-emoji {
+      display: inline-block;
+      font-size: 1rem;
+      line-height: 1;
+      animation: dinuEmojiBounce 2.2s ease-in-out infinite;
+    }
+    .dinu-bday-emoji-right {
+      animation-delay: 0.35s;
+    }
+    .dinu-confetti-dot {
+      position: absolute;
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      pointer-events: none;
+      opacity: 0;
+      animation: dinuConfettiPop 2.6s ease-in-out infinite;
+    }
+    .dinu-confetti-1 { top: -5px; left: 10%; background: #fbbf24; animation-delay: 0s; }
+    .dinu-confetti-2 { top: -7px; right: 14%; background: #ec4899; width: 5px; height: 5px; animation-delay: 0.5s; }
+    .dinu-confetti-3 { bottom: -5px; left: 22%; background: #22d3ee; width: 5px; height: 5px; animation-delay: 1.0s; }
+    .dinu-confetti-4 { bottom: -6px; right: 20%; background: #fb7185; animation-delay: 1.5s; }
+    .dinu-confetti-5 { top: 45%; left: -8px; background: #a855f7; width: 5px; height: 5px; animation-delay: 0.8s; }
+    .dinu-confetti-6 { top: 40%; right: -8px; background: #34d399; width: 5px; height: 5px; animation-delay: 1.8s; }
+
+    @keyframes dinuGradientShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    @keyframes dinuTextShimmer {
+      0% { background-position: 0% center; }
+      100% { background-position: 220% center; }
+    }
+    @keyframes dinuAuraPulse {
+      0%, 100% {
+        box-shadow: 0 0 16px rgba(236, 72, 153, 0.25), 0 0 28px rgba(251, 191, 36, 0.16), inset 0 0 10px rgba(34, 211, 238, 0.1);
+        transform: translateY(0);
+      }
+      50% {
+        box-shadow: 0 0 24px rgba(34, 211, 238, 0.35), 0 0 38px rgba(251, 191, 36, 0.28), inset 0 0 14px rgba(236, 72, 153, 0.18);
+        transform: translateY(-1px);
+      }
+    }
+    @keyframes dinuEmojiBounce {
+      0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+      40% { transform: translateY(-3px) rotate(-8deg) scale(1.12); }
+      70% { transform: translateY(0) rotate(6deg) scale(1.04); }
+    }
+    @keyframes dinuConfettiPop {
+      0% { opacity: 0; transform: translateY(4px) scale(0.4); }
+      30% { opacity: 0.95; transform: translateY(-4px) scale(1.15); }
+      70% { opacity: 0.6; transform: translateY(-8px) scale(0.85); }
+      100% { opacity: 0; transform: translateY(-12px) scale(0.3); }
+    }
   </style>
 
   <!-- Immediate Theme Initialization Script -->
@@ -209,8 +307,8 @@
        ========================================================================= -->
   <div id="adminDashboard" class="hidden flex-1 flex flex-col">
     <!-- Operations Hub Header -->
-    <header class="sticky top-0 z-40 bg-[#080e1a]/90 backdrop-blur-xl border-b border-amber-500/20 px-4 sm:px-8 py-3.5 flex items-center justify-between">
-      <div class="flex items-center gap-3">
+    <header class="sticky top-0 z-40 bg-[#080e1a]/90 backdrop-blur-xl border-b border-amber-500/20 px-4 sm:px-8 py-3.5 flex flex-wrap lg:flex-nowrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 shrink-0">
         <a href="/" class="flex items-center gap-2.5 group" title="View Live Website">
           <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-amber-500 to-amber-300 p-0.5 flex items-center justify-center shadow-md">
             <div class="w-full h-full bg-[#080e1a] rounded-[10px] flex items-center justify-center">
@@ -227,8 +325,23 @@
         </a>
       </div>
 
+      <!-- Scheduled Birthday Celebration Banner (May 22, 00:00–11:59:59 Asia/Dubai) -->
+      <div id="dinu-birthday-banner" class="order-3 lg:order-none w-full lg:w-auto lg:flex-1 justify-center min-w-0 px-2" aria-hidden="true" style="display: none;">
+        <div class="dinu-bday-pill" role="status" aria-live="polite">
+          <span class="dinu-confetti-dot dinu-confetti-1" aria-hidden="true"></span>
+          <span class="dinu-confetti-dot dinu-confetti-2" aria-hidden="true"></span>
+          <span class="dinu-confetti-dot dinu-confetti-3" aria-hidden="true"></span>
+          <span class="dinu-confetti-dot dinu-confetti-4" aria-hidden="true"></span>
+          <span class="dinu-confetti-dot dinu-confetti-5" aria-hidden="true"></span>
+          <span class="dinu-confetti-dot dinu-confetti-6" aria-hidden="true"></span>
+          <span class="dinu-bday-emoji" aria-hidden="true">&#x1F382;</span>
+          <span class="dinu-bday-text">Happy Birthday Dinu!</span>
+          <span class="dinu-bday-emoji dinu-bday-emoji-right" aria-hidden="true">&#x1F389;</span>
+        </div>
+      </div>
+
       <!-- Staff Status & Actions -->
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-3 shrink-0">
         <!-- Live Total Website Views Counter -->
         <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900 border border-amber-500/30 text-xs text-slate-300 shadow-sm" title="Total Website Views Recorded">
           <i class="fa-solid fa-chart-line text-amber-400"></i>
@@ -3506,6 +3619,64 @@
       }
     }
     window.addEventListener('DOMContentLoaded', loadViews);
+
+    // Scheduled Birthday Celebration Banner (May 22, 00:00–11:59:59 Asia/Dubai UTC+4)
+    (function initDinuBirthdayBanner() {
+      const dubaiFormatter = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'Asia/Dubai',
+        month: 'numeric',
+        day: 'numeric',
+        hour: 'numeric',
+        hour12: false
+      });
+
+      function isBirthdayPreview() {
+        try {
+          const params = new URLSearchParams(window.location.search);
+          return params.get('previewBirthday') === 'true';
+        } catch (_) {
+          return false;
+        }
+      }
+
+      function isDinuBirthdayWindow() {
+        if (isBirthdayPreview()) return true;
+        try {
+          const parts = dubaiFormatter.formatToParts(new Date());
+          const month = Number(parts.find(p => p.type === 'month')?.value);
+          const day = Number(parts.find(p => p.type === 'day')?.value);
+          let hour = Number(parts.find(p => p.type === 'hour')?.value);
+          // Normalize midnight ("24" in some Intl implementations) to 0
+          if (hour === 24) hour = 0;
+          return month === 5 && day === 22 && hour >= 0 && hour < 12;
+        } catch (err) {
+          console.warn('[Admin] Birthday banner timezone check error:', err);
+          return false;
+        }
+      }
+
+      function syncDinuBirthdayBanner() {
+        const banner = document.getElementById('dinu-birthday-banner');
+        if (!banner) return;
+        const active = isDinuBirthdayWindow();
+        if (active) {
+          banner.classList.add('is-active');
+          banner.style.display = 'flex';
+          banner.setAttribute('aria-hidden', 'false');
+        } else {
+          banner.classList.remove('is-active');
+          banner.style.display = 'none';
+          banner.setAttribute('aria-hidden', 'true');
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', syncDinuBirthdayBanner);
+      } else {
+        syncDinuBirthdayBanner();
+      }
+      setInterval(syncDinuBirthdayBanner, 15000);
+    })();
   </script>
 </body>
 </html>
