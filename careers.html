@@ -32,7 +32,7 @@
   <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@19.5.6/build/js/intlTelInput.min.js"></script>
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="css/styles.css?v=6.0.1">
+  <link rel="stylesheet" href="css/styles.css?v=6.0.2">
 
     <!-- Immediate Theme Initialization Script (Strict OS Auto-Sync with Preference Memory) -->
   <script>
@@ -1243,7 +1243,7 @@
   <script src="js/pricing.js?v=1.0.0"></script>
   <script src="js/app.js?v=5.7.0"></script>
   <script src="js/concierge-brain.js?v=1.1.0"></script>
-  <script src="js/assistant.js?v=1.2.1"></script>
+  <script src="js/assistant.js?v=1.2.2"></script>
   <script src="js/seasonal-theme.js?v=5.3.0"></script>
   
   <script>
@@ -1282,7 +1282,7 @@
       if (deptElem) deptElem.textContent = dept;
       
       const locElem = document.getElementById('modalJobLocation');
-      if (locElem) locElem.textContent = isSi ? `Ã Â·Æ’Ã Â·Å Ã Â¶Â®Ã Â·ÂÃ Â¶Â±Ã Â¶Âº: ${location}` : `Location: ${location}`;
+      if (locElem) locElem.textContent = isSi ? `ÃƒÂ Ã‚Â·Ã†â€™ÃƒÂ Ã‚Â·Ã…Â ÃƒÂ Ã‚Â¶Ã‚Â®ÃƒÂ Ã‚Â·Ã‚ÂÃƒÂ Ã‚Â¶Ã‚Â±ÃƒÂ Ã‚Â¶Ã‚Âº: ${location}` : `Location: ${location}`;
 
       const posInput = document.getElementById('applicantPosition');
       if (posInput) posInput.value = title;
@@ -1324,9 +1324,9 @@
       const activeLang = document.documentElement.lang || (typeof getPreferredLanguage === 'function' ? getPreferredLanguage() : (localStorage.getItem('site_lang') || 'en'));
       const isSi = (activeLang === 'si');
       if (branch === 'uae') {
-        emailElem.textContent = isSi ? 'Ã Â¶ÂºÃ Â·Å“Ã Â¶Â¸Ã Â·â€ Ã Â·â‚¬Ã Â¶Â± Ã Â·â‚¬Ã Â·â€™Ã Â¶Â¯Ã Â·Å Ã¢â‚¬ÂÃ Â¶ÂºÃ Â·â€Ã Â¶Â­Ã Â·Å  Ã Â¶Â½Ã Â·â€™Ã Â¶Â´Ã Â·â€™Ã Â¶Â±Ã Â¶Âº: info@starplustraveluae.com (Ã Â¶â€˜.Ã Â¶â€¦.Ã Â¶â€˜. Ã Â¶Å¡Ã Â·ÂÃ Â¶Â»Ã Â·Å Ã Â¶ÂºÃ Â·ÂÃ Â¶Â½Ã Â¶Âº)' : 'Routing to: info@starplustraveluae.com (UAE Desk)';
+        emailElem.textContent = isSi ? 'ÃƒÂ Ã‚Â¶Ã‚ÂºÃƒÂ Ã‚Â·Ã…â€œÃƒÂ Ã‚Â¶Ã‚Â¸ÃƒÂ Ã‚Â·Ã¢â‚¬Â ÃƒÂ Ã‚Â·Ã¢â€šÂ¬ÃƒÂ Ã‚Â¶Ã‚Â± ÃƒÂ Ã‚Â·Ã¢â€šÂ¬ÃƒÂ Ã‚Â·Ã¢â‚¬â„¢ÃƒÂ Ã‚Â¶Ã‚Â¯ÃƒÂ Ã‚Â·Ã…Â ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ Ã‚Â¶Ã‚ÂºÃƒÂ Ã‚Â·Ã¢â‚¬ÂÃƒÂ Ã‚Â¶Ã‚Â­ÃƒÂ Ã‚Â·Ã…Â  ÃƒÂ Ã‚Â¶Ã‚Â½ÃƒÂ Ã‚Â·Ã¢â‚¬â„¢ÃƒÂ Ã‚Â¶Ã‚Â´ÃƒÂ Ã‚Â·Ã¢â‚¬â„¢ÃƒÂ Ã‚Â¶Ã‚Â±ÃƒÂ Ã‚Â¶Ã‚Âº: info@starplustraveluae.com (ÃƒÂ Ã‚Â¶Ã¢â‚¬Ëœ.ÃƒÂ Ã‚Â¶Ã¢â‚¬Â¦.ÃƒÂ Ã‚Â¶Ã¢â‚¬Ëœ. ÃƒÂ Ã‚Â¶Ã…Â¡ÃƒÂ Ã‚Â·Ã‚ÂÃƒÂ Ã‚Â¶Ã‚Â»ÃƒÂ Ã‚Â·Ã…Â ÃƒÂ Ã‚Â¶Ã‚ÂºÃƒÂ Ã‚Â·Ã‚ÂÃƒÂ Ã‚Â¶Ã‚Â½ÃƒÂ Ã‚Â¶Ã‚Âº)' : 'Routing to: info@starplustraveluae.com (UAE Desk)';
       } else {
-        emailElem.textContent = isSi ? 'Ã Â¶ÂºÃ Â·Å“Ã Â¶Â¸Ã Â·â€ Ã Â·â‚¬Ã Â¶Â± Ã Â·â‚¬Ã Â·â€™Ã Â¶Â¯Ã Â·Å Ã¢â‚¬ÂÃ Â¶ÂºÃ Â·â€Ã Â¶Â­Ã Â·Å  Ã Â¶Â½Ã Â·â€™Ã Â¶Â´Ã Â·â€™Ã Â¶Â±Ã Â¶Âº: info@starplustravelsl.com (Ã Â·ÂÃ Â·Å Ã¢â‚¬ÂÃ Â¶Â»Ã Â·â€œ Ã Â¶Â½Ã Â¶â€šÃ Â¶Å¡Ã Â·Â Ã Â¶Å¡Ã Â·ÂÃ Â¶Â»Ã Â·Å Ã Â¶ÂºÃ Â·ÂÃ Â¶Â½Ã Â¶Âº)' : 'Routing to: info@starplustravelsl.com (Sri Lanka Desk)';
+        emailElem.textContent = isSi ? 'ÃƒÂ Ã‚Â¶Ã‚ÂºÃƒÂ Ã‚Â·Ã…â€œÃƒÂ Ã‚Â¶Ã‚Â¸ÃƒÂ Ã‚Â·Ã¢â‚¬Â ÃƒÂ Ã‚Â·Ã¢â€šÂ¬ÃƒÂ Ã‚Â¶Ã‚Â± ÃƒÂ Ã‚Â·Ã¢â€šÂ¬ÃƒÂ Ã‚Â·Ã¢â‚¬â„¢ÃƒÂ Ã‚Â¶Ã‚Â¯ÃƒÂ Ã‚Â·Ã…Â ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ Ã‚Â¶Ã‚ÂºÃƒÂ Ã‚Â·Ã¢â‚¬ÂÃƒÂ Ã‚Â¶Ã‚Â­ÃƒÂ Ã‚Â·Ã…Â  ÃƒÂ Ã‚Â¶Ã‚Â½ÃƒÂ Ã‚Â·Ã¢â‚¬â„¢ÃƒÂ Ã‚Â¶Ã‚Â´ÃƒÂ Ã‚Â·Ã¢â‚¬â„¢ÃƒÂ Ã‚Â¶Ã‚Â±ÃƒÂ Ã‚Â¶Ã‚Âº: info@starplustravelsl.com (ÃƒÂ Ã‚Â·Ã‚ÂÃƒÂ Ã‚Â·Ã…Â ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ Ã‚Â¶Ã‚Â»ÃƒÂ Ã‚Â·Ã¢â‚¬Å“ ÃƒÂ Ã‚Â¶Ã‚Â½ÃƒÂ Ã‚Â¶Ã¢â‚¬Å¡ÃƒÂ Ã‚Â¶Ã…Â¡ÃƒÂ Ã‚Â·Ã‚Â ÃƒÂ Ã‚Â¶Ã…Â¡ÃƒÂ Ã‚Â·Ã‚ÂÃƒÂ Ã‚Â¶Ã‚Â»ÃƒÂ Ã‚Â·Ã…Â ÃƒÂ Ã‚Â¶Ã‚ÂºÃƒÂ Ã‚Â·Ã‚ÂÃƒÂ Ã‚Â¶Ã‚Â½ÃƒÂ Ã‚Â¶Ã‚Âº)' : 'Routing to: info@starplustravelsl.com (Sri Lanka Desk)';
       }
     }
 

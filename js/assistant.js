@@ -368,6 +368,7 @@
     panel.id = 'starplusAssistantPanel';
     panel.className = 'starplus-assistant-panel hidden';
     panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-hidden', 'true');
     panel.setAttribute('aria-label', 'Dinu — Travel Assistant Dialog');
     panel.innerHTML = `
       <!-- Top Bar with Close Button (✕) -->
@@ -542,6 +543,34 @@
     renderPromptsTray();
   }
 
+  // Centralized open/close state controller (syncs panel + hides floating toggles cleanly)
+  function setAssistantOpen(open) {
+    const panel = document.getElementById('starplusAssistantPanel');
+    const launcher = document.getElementById('starplusAssistantLauncher');
+    const waBtn = document.getElementById('global-whatsapp-btn') || document.querySelector('.whatsapp-floating');
+    const input = document.getElementById('assistantChatInput');
+    if (!panel) return;
+
+    isPanelOpen = typeof open === 'boolean' ? open : panel.classList.contains('hidden');
+
+    if (isPanelOpen) {
+      panel.classList.remove('hidden');
+      panel.setAttribute('aria-hidden', 'false');
+      document.body.classList.add('dinu-chat-open');
+      if (launcher) launcher.setAttribute('aria-expanded', 'true');
+      if (waBtn) waBtn.setAttribute('aria-hidden', 'true');
+      setTimeout(() => {
+        if (input) input.focus();
+      }, 150);
+    } else {
+      panel.classList.add('hidden');
+      panel.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('dinu-chat-open');
+      if (launcher) launcher.setAttribute('aria-expanded', 'false');
+      if (waBtn) waBtn.setAttribute('aria-hidden', 'false');
+    }
+  }
+
   // Setup Event Listeners & Interaction Handlers
   function setupAssistantEvents(launcher, panel) {
     const minimizeBtn = panel.querySelector('#assistantMinimizeBtn');
@@ -552,15 +581,7 @@
     const cardsWrapper = panel.querySelector('#assistantCapabilityCards');
 
     function toggleAssistant(open) {
-      isPanelOpen = typeof open === 'boolean' ? open : panel.classList.contains('hidden');
-      if (isPanelOpen) {
-        panel.classList.remove('hidden');
-        setTimeout(() => {
-          if (input) input.focus();
-        }, 150);
-      } else {
-        panel.classList.add('hidden');
-      }
+      setAssistantOpen(open);
     }
 
     function togglePromptsTray() {
@@ -886,24 +907,16 @@
 
   // Expose global controller
   window.StarplusAssistant = {
-    open: () => {
-      const p = document.getElementById('starplusAssistantPanel');
-      if (p) p.classList.remove('hidden');
+    open: () => setAssistantOpen(true),
+    close: () => setAssistantOpen(false),
+    ask: (q) => {
+      setAssistantOpen(true);
+      executeUserTurn(q);
     },
-    close: () => {
-      const p = document.getElementById('starplusAssistantPanel');
-      if (p) p.classList.add('hidden');
-    },
-    ask: (q) => executeUserTurn(q),
     syncLanguage: (l) => syncLanguage(l)
   };
 
   window.closeConciergeModal = () => {
-    if (window.StarplusAssistant && typeof window.StarplusAssistant.close === 'function') {
-      window.StarplusAssistant.close();
-    } else {
-      const p = document.getElementById('starplusAssistantPanel');
-      if (p) p.classList.add('hidden');
-    }
+    setAssistantOpen(false);
   };
 })();

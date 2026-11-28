@@ -5376,8 +5376,8 @@ html.light .dwell-subtext {
   box-shadow: none !important;
   cursor: pointer !important;
   will-change: transform;
-  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1) !important;
-  z-index: 9999 !important;
+  transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s ease !important;
+  z-index: 9990 !important;
   user-select: none !important;
   text-decoration: none !important;
 }
@@ -5578,11 +5578,12 @@ html.light,
   position: fixed !important;
   right: 24px !important;
   bottom: 24px !important;
-  z-index: 1000 !important;
+  z-index: 10000 !important;
   width: 430px !important;
   max-width: calc(100vw - 32px) !important;
   height: 680px !important;
   max-height: calc(100vh - 48px) !important;
+  box-sizing: border-box !important;
   border-radius: 1.75rem !important;
   background-color: var(--concierge-bg) !important;
   color: var(--concierge-text-primary) !important;
@@ -5836,6 +5837,9 @@ body.dark .tamm-prompt-pill:hover {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
   padding: 0.35rem 0.5rem 0.35rem 0.75rem;
   border-radius: 9999px;
   background: var(--concierge-input-bg) !important;
@@ -5845,6 +5849,8 @@ body.dark .tamm-prompt-pill:hover {
 }
 
 .tamm-input-container input {
+  min-width: 0 !important;
+  width: 100%;
   color: var(--concierge-text-primary) !important;
 }
 
@@ -5912,23 +5918,53 @@ body.dark .tamm-prompt-pill:hover {
 .starplus-typing-indicator span:nth-child(2) { animation-delay: -0.16s; }
 .starplus-typing-indicator span:nth-child(3) { animation-delay: 0s; }
 
-/* Responsive Adjustments */
+/* Smoothly hide both floating Dinu & WhatsApp buttons whenever Dinu chat modal is open */
+#global-whatsapp-btn,
+.whatsapp-floating {
+  transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s ease !important;
+}
+
+body.dinu-chat-open #starplusAssistantLauncher,
+body.dinu-chat-open .starplus-assistant-launcher,
+body.dinu-chat-open #global-whatsapp-btn,
+body.dinu-chat-open .whatsapp-floating,
+body:has(#starplusAssistantPanel:not(.hidden)) #starplusAssistantLauncher,
+body:has(#starplusAssistantPanel:not(.hidden)) .starplus-assistant-launcher,
+body:has(#starplusAssistantPanel:not(.hidden)) #global-whatsapp-btn,
+body:has(#starplusAssistantPanel:not(.hidden)) .whatsapp-floating {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transform: scale(0.85) !important;
+}
+
+/* Responsive Adjustments (Narrow Tablets & Mobile Viewports) */
+@media (max-width: 768px) {
+  .starplus-assistant-panel {
+    right: 16px !important;
+    bottom: 16px !important;
+    width: min(420px, calc(100vw - 32px)) !important;
+    max-width: calc(100vw - 32px) !important;
+    max-height: calc(100dvh - 32px) !important;
+  }
+}
+
 @media (max-width: 640px) {
   .starplus-assistant-launcher {
     right: 20px !important;
     bottom: 88px !important;
-    width: 52px !important;
-    height: 52px !important;
+    width: 56px !important;
+    height: 56px !important;
     padding: 0 !important;
   }
   .starplus-assistant-panel {
-    bottom: 12px !important;
+    bottom: max(12px, env(safe-area-inset-bottom, 12px)) !important;
     left: 12px !important;
     right: 12px !important;
-    width: auto !important;
-    max-width: none !important;
+    width: calc(100vw - 24px) !important;
+    max-width: calc(100vw - 24px) !important;
     height: calc(100dvh - 24px) !important;
-    max-height: 640px !important;
+    max-height: min(640px, calc(100dvh - 24px)) !important;
     border-radius: 1.25rem !important;
     transform-origin: bottom center !important;
   }
