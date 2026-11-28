@@ -763,6 +763,111 @@
     </div>
   </section>
 
+  <!-- Executive Meeting Room (100% Browser-Based HD Video Consultation) -->
+  <section id="executive-meeting-room" class="py-8 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full">
+    <div class="relative rounded-3xl p-7 sm:p-10 bg-gradient-to-br from-[#070d19] via-[#0b1326] to-[#111b33] border border-amber-500/35 shadow-2xl overflow-hidden text-white">
+      <div class="absolute inset-0 bg-[radial-gradient(ellipse_75%_55%_at_50%_0%,rgba(245,158,11,0.12),rgba(0,0,0,0))] pointer-events-none"></div>
+
+      <div class="relative z-10 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-5">
+          <div>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/35 text-[10px] font-bold uppercase tracking-widest text-amber-400 mb-2">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span>Private Concierge Video Suite &bull; Zero Downloads</span>
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-white font-heading flex items-center gap-2.5">
+              <i class="fa-solid fa-video text-amber-400 text-xl sm:text-2xl"></i>
+              <span>Executive Meeting Room</span>
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-300 mt-1.5 max-w-2xl leading-relaxed">
+              Joining a scheduled VIP itinerary walkthrough or B2B partner call? Enter your 6-digit access code or invite token from our team to connect instantly in HD.
+            </p>
+          </div>
+        </div>
+
+        <!-- Auto-Validated Invite Status Banner -->
+        <div id="contactInviteValidatedBox" class="hidden rounded-2xl p-4 bg-emerald-950/55 border border-emerald-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-start sm:items-center gap-3 min-w-0">
+            <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-500/35 flex items-center justify-center text-emerald-400 shrink-0">
+              <i class="fa-solid fa-circle-check"></i>
+            </div>
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">Invite Verified</span>
+                <span id="contactValidatedCategory" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">VIP Client</span>
+              </div>
+              <h3 id="contactValidatedTitle" class="text-sm sm:text-base font-bold text-white truncate mt-0.5">Executive Consultation</h3>
+            </div>
+          </div>
+          <div class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-950/80 border border-emerald-500/35 text-xs font-mono text-emerald-300 shrink-0 self-start sm:self-center">
+            <i class="fa-regular fa-clock text-amber-400"></i>
+            <span>Valid for:</span>
+            <strong id="contactValidatedCountdown">--:--</strong>
+          </div>
+        </div>
+
+        <!-- Validation / Expiry Error Banner -->
+        <div id="contactMeetingErrorBox" class="hidden rounded-2xl p-4 bg-rose-950/60 border border-rose-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-start gap-2.5 text-xs sm:text-sm text-rose-200">
+            <i class="fa-solid fa-circle-exclamation text-rose-400 mt-0.5 shrink-0"></i>
+            <span id="contactMeetingErrorText">This meeting code or link has expired. Please request a new invite from Star Plus Travel.</span>
+          </div>
+          <a
+            href="https://wa.me/971527582293?text=Hi%20Star%20Plus%20Travel%2C%20could%20you%20please%20send%20me%20a%20new%20Executive%20Meeting%20Room%20invite%3F"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="px-3.5 py-2 rounded-xl bg-[#25D366]/20 hover:bg-[#25D366]/30 border border-[#25D366]/40 text-[#25D366] text-xs font-bold whitespace-nowrap inline-flex items-center gap-1.5 transition-colors self-start sm:self-center"
+          >
+            <i class="fa-brands fa-whatsapp"></i>
+            <span>Request New Invite</span>
+          </a>
+        </div>
+
+        <!-- Join Meeting Form -->
+        <form id="contactJoinMeetingForm" class="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-end" novalidate>
+          <div class="sm:col-span-5">
+            <label for="contactMeetingCodeInput" class="block text-[11px] font-bold uppercase tracking-wider text-amber-300/90 mb-1.5">
+              Meeting Code or Invite Token *
+            </label>
+            <input
+              type="text"
+              id="contactMeetingCodeInput"
+              placeholder="Enter your Meeting Code or Invite Token"
+              autocomplete="off"
+              required
+              class="w-full px-4 py-3 rounded-xl bg-slate-950/85 border border-slate-700/90 focus:border-amber-400 focus:outline-none text-xs sm:text-sm text-white placeholder-slate-400 font-mono"
+            />
+          </div>
+
+          <div class="sm:col-span-4">
+            <label for="contactGuestNameInput" class="block text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+              Your Name (Optional)
+            </label>
+            <input
+              type="text"
+              id="contactGuestNameInput"
+              placeholder="e.g., David Miller"
+              maxlength="50"
+              autocomplete="name"
+              class="w-full px-4 py-3 rounded-xl bg-slate-950/85 border border-slate-700/90 focus:border-amber-400 focus:outline-none text-xs sm:text-sm text-white placeholder-slate-400"
+            />
+          </div>
+
+          <div class="sm:col-span-3">
+            <button
+              type="submit"
+              id="contactJoinMeetingBtn"
+              class="w-full py-3 px-5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-extrabold text-xs uppercase tracking-wider shadow-lg shadow-amber-500/25 transition-all hover:scale-[1.01] active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <i class="fa-solid fa-right-to-bracket"></i>
+              <span>Join Meeting Room</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+
   <!-- Interactive Contact & Consultation Form -->
   <section class="py-12 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full">
     <div class="glass-card p-8 sm:p-12 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl">
@@ -981,10 +1086,225 @@
 
   <div id="toastContainer"></div>
 
+  <!-- Executive Meeting Room Live Video Modal (Contact Page) -->
+  <div id="contactMeetingModal" class="fixed inset-0 z-[10005] hidden items-center justify-center bg-slate-950/90 backdrop-blur-md p-2 sm:p-5" role="dialog" aria-modal="true" aria-labelledby="contactModalRoomTitle">
+    <div class="w-full max-w-6xl h-[92dvh] bg-[#080e1a] border border-amber-500/45 rounded-2xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-4 sm:px-6 py-3 bg-[#050913] border-b border-amber-500/25 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-8 h-8 rounded-xl bg-amber-500/15 border border-amber-500/35 flex items-center justify-center text-amber-400 shrink-0">
+            <i class="fa-solid fa-video text-xs"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h3 id="contactModalRoomTitle" class="text-xs sm:text-sm font-bold text-white truncate">Star Plus Executive Meeting</h3>
+              <span id="contactModalRoomCategory" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 shrink-0">VIP Client</span>
+            </div>
+            <p class="text-[11px] text-slate-400 truncate">Star Plus Travel &amp; Tourism LLC &bull; Encrypted Browser Session</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5 ml-auto">
+          <div class="px-3 py-1.5 rounded-full bg-slate-900 border border-amber-500/35 text-xs font-mono text-amber-300 flex items-center gap-1.5" title="Remaining room validity">
+            <i class="fa-regular fa-clock text-amber-400"></i>
+            <span id="contactModalCountdown">--:--</span>
+          </div>
+          <button
+            type="button"
+            id="contactModalCloseBtn"
+            class="px-3.5 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer"
+          >
+            <i class="fa-solid fa-phone-slash"></i>
+            <span>Leave Call</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="contactJitsiMount" class="flex-1 w-full bg-black relative"></div>
+    </div>
+  </div>
+
   <script src="js/translations.js"></script>
   <script src="js/i18n.js"></script>
   <script src="js/pricing.js?v=1.0.0"></script>
   <script src="js/app.js?v=5.7.0"></script>
+  <script src="js/meeting-room.js?v=1.0.0"></script>
+  <script>
+    (function initContactExecutiveMeetingRoom() {
+      const MR = window.StarplusMeetingRoom;
+      if (!MR) return;
+
+      let activeGuestSession = null;
+      let previewValidatedRoom = null;
+      let previewTimerId = null;
+
+      const form = document.getElementById('contactJoinMeetingForm');
+      const codeInput = document.getElementById('contactMeetingCodeInput');
+      const nameInput = document.getElementById('contactGuestNameInput');
+      const validBox = document.getElementById('contactInviteValidatedBox');
+      const validTitle = document.getElementById('contactValidatedTitle');
+      const validCat = document.getElementById('contactValidatedCategory');
+      const validCd = document.getElementById('contactValidatedCountdown');
+      const errBox = document.getElementById('contactMeetingErrorBox');
+      const errText = document.getElementById('contactMeetingErrorText');
+
+      const modal = document.getElementById('contactMeetingModal');
+      const mount = document.getElementById('contactJitsiMount');
+      const modalTitle = document.getElementById('contactModalRoomTitle');
+      const modalCat = document.getElementById('contactModalRoomCategory');
+      const modalCd = document.getElementById('contactModalCountdown');
+      const modalCloseBtn = document.getElementById('contactModalCloseBtn');
+
+      function hideError() {
+        if (errBox) errBox.classList.add('hidden');
+      }
+
+      function showError(msg) {
+        if (validBox) validBox.classList.add('hidden');
+        if (errText) errText.textContent = msg || MR.EXPIRED_MESSAGE;
+        if (errBox) errBox.classList.remove('hidden');
+      }
+
+      function showValidatedBanner(room) {
+        previewValidatedRoom = room;
+        hideError();
+        if (validTitle) validTitle.textContent = room.title;
+        if (validCat) validCat.textContent = room.category;
+        if (validBox) validBox.classList.remove('hidden');
+
+        if (previewTimerId) clearInterval(previewTimerId);
+        const updatePreviewCd = () => {
+          if (!previewValidatedRoom) return;
+          const rem = previewValidatedRoom.exp - Date.now();
+          if (rem <= 0) {
+            clearInterval(previewTimerId);
+            previewTimerId = null;
+            previewValidatedRoom = null;
+            showError(MR.EXPIRED_MESSAGE);
+          } else if (validCd) {
+            validCd.textContent = MR.formatCountdown(rem);
+          }
+        };
+        updatePreviewCd();
+        previewTimerId = setInterval(updatePreviewCd, 1000);
+      }
+
+      function setFloatingWidgetsHidden(hidden) {
+        document.body.classList.toggle('dinu-chat-open', hidden);
+      }
+
+      async function launchGuestMeeting(room) {
+        if (!modal || !mount) return;
+        if (activeGuestSession) {
+          activeGuestSession.hangupAndClose();
+          activeGuestSession = null;
+        }
+
+        const guestName = (nameInput && nameInput.value.trim()) ? nameInput.value.trim() : 'Valued Guest';
+        if (modalTitle) modalTitle.textContent = room.title;
+        if (modalCat) modalCat.textContent = room.category;
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        setFloatingWidgetsHidden(true);
+
+        mount.innerHTML = `
+          <div class="w-full h-full flex flex-col items-center justify-center text-slate-300 gap-3">
+            <i class="fa-solid fa-circle-notch fa-spin text-amber-400 text-2xl"></i>
+            <span class="text-xs font-semibold tracking-wide">Joining Star Plus Executive Meeting Room...</span>
+          </div>
+        `;
+
+        try {
+          activeGuestSession = await MR.mountJitsiSession({
+            parentNode: mount,
+            room,
+            displayName: guestName,
+            onCountdownTick: (formatted) => {
+              if (modalCd) modalCd.textContent = formatted;
+            },
+            onSessionEnded: () => {
+              activeGuestSession = null;
+              modal.classList.add('hidden');
+              modal.classList.remove('flex');
+              setFloatingWidgetsHidden(false);
+            },
+            onExpired: () => {
+              activeGuestSession = null;
+              modal.classList.add('hidden');
+              modal.classList.remove('flex');
+              setFloatingWidgetsHidden(false);
+              showError(MR.EXPIRED_MESSAGE);
+            }
+          });
+        } catch (err) {
+          mount.innerHTML = `<div class="w-full h-full flex items-center justify-center text-rose-400 text-xs p-6 text-center">${String(err.message || 'Unable to connect to video room.')}</div>`;
+        }
+      }
+
+      // Check URL ?invite=<token> on load
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const inviteParam = params.get('invite');
+        if (inviteParam && codeInput) {
+          codeInput.value = inviteParam;
+          const res = MR.validateRoom(inviteParam);
+          const sectionEl = document.getElementById('executive-meeting-room');
+          if (sectionEl) {
+            setTimeout(() => sectionEl.scrollIntoView({ behavior: 'smooth', block: 'center' }), 180);
+          }
+          if (res.valid) {
+            showValidatedBanner(res);
+          } else {
+            showError(res.reason);
+          }
+        }
+      } catch (_) {}
+
+      // Live preview validation as user pastes a 6-digit code or invite token
+      if (codeInput) {
+        codeInput.addEventListener('input', () => {
+          const val = codeInput.value.trim();
+          if (!val) {
+            if (validBox) validBox.classList.add('hidden');
+            hideError();
+            return;
+          }
+          if (val.length >= 6) {
+            const check = MR.validateRoom(val);
+            if (check.valid) {
+              showValidatedBanner(check);
+            }
+          }
+        });
+      }
+
+      if (form) {
+        form.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const raw = codeInput ? codeInput.value.trim() : '';
+          const check = MR.validateRoom(raw);
+          if (!check.valid) {
+            showError(check.reason);
+            return;
+          }
+          showValidatedBanner(check);
+          launchGuestMeeting(check);
+        });
+      }
+
+      if (modalCloseBtn) {
+        modalCloseBtn.addEventListener('click', () => {
+          if (activeGuestSession) {
+            activeGuestSession.hangupAndClose();
+          } else if (modal) {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            setFloatingWidgetsHidden(false);
+          }
+        });
+      }
+    })();
+  </script>
   <script src="js/concierge-brain.js?v=2.0.0"></script>
   <script src="js/assistant.js?v=2.0.0"></script>
   <script src="js/seasonal-theme.js?v=5.3.0"></script>
