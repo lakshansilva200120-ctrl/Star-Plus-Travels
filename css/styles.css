@@ -6321,3 +6321,42 @@ html.dark .google-reviews-showcase {
   border: 0 !important;
   display: block !important;
 }
+
+/* Top-left Star Plus Travel luxury brand overlay covering Jitsi watermark */
+.sp-jitsi-video-stage {
+  position: relative !important;
+  overflow: hidden !important;
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  min-height: 460px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  background: #0b1120 !important;
+}
+
+.sp-jitsi-brand-overlay {
+  position: absolute !important;
+  top: 12px !important;
+  left: 14px !important;
+  z-index: 20 !important;
+  background: #0b1120 !important;
+  border: 1px solid rgba(212, 175, 55, 0.45) !important;
+  border-radius: 10px !important;
+  padding: 9px 15px !important;
+  min-height: 54px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  pointer-events: none !important;
+  user-select: none !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.65) !important;
+}
+
+@media (max-width: 640px) {
+  .sp-jitsi-brand-overlay {
+    top: 10px !important;
+    left: 10px !important;
+    padding: 7px 11px !important;
+    min-height: 48px !important;
+  }
+}

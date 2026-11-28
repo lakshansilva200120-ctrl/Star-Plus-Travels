@@ -560,6 +560,31 @@
       }
     } catch (_) {}
 
+    // Inject luxury Star Plus Travel brand badge over top-left watermark corner if not already mounted on wrapper
+    try {
+      parentNode.style.position = 'relative';
+      parentNode.style.overflow = 'hidden';
+      const wrapperStage = parentNode.parentElement;
+      const hasStaticBadge = wrapperStage && wrapperStage.querySelector('.sp-jitsi-brand-overlay');
+      if (!hasStaticBadge && !parentNode.querySelector('.sp-jitsi-brand-overlay')) {
+        const badge = document.createElement('div');
+        badge.className = 'sp-jitsi-brand-overlay';
+        badge.setAttribute('aria-hidden', 'true');
+        badge.style.cssText = 'position:absolute;top:12px;left:14px;z-index:20;background:#0b1120;border:1px solid rgba(212,175,55,0.45);border-radius:10px;padding:9px 15px;min-height:54px;display:flex;align-items:center;gap:10px;pointer-events:none;box-shadow:0 4px 16px rgba(0,0,0,0.65);user-select:none;';
+        badge.innerHTML = `
+          <img src="/assets/logo_icon.png" alt="" style="width:28px;height:28px;object-fit:contain;border-radius:6px;flex-shrink:0;" onerror="this.style.display='none'" />
+          <div style="display:flex;flex-direction:column;gap:2px;line-height:1.15;">
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span style="width:7px;height:7px;border-radius:9999px;background:#f59e0b;box-shadow:0 0 8px rgba(245,158,11,0.85);display:inline-block;flex-shrink:0;"></span>
+              <span style="font-size:11px;font-weight:800;letter-spacing:0.08em;color:#f8fafc;white-space:nowrap;">STAR PLUS TRAVEL <span style="color:#fbbf24;">&bull;</span> EXECUTIVE CONCIERGE</span>
+            </div>
+            <span style="font-size:9.5px;font-weight:600;letter-spacing:0.06em;color:#94a3b8;padding-left:13px;text-transform:uppercase;">Private Encrypted Video Suite</span>
+          </div>
+        `;
+        parentNode.appendChild(badge);
+      }
+    } catch (_) {}
+
     let disposed = false;
     let timerId = null;
 
