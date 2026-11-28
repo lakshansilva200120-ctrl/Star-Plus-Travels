@@ -813,7 +813,7 @@
           {
             day: 2,
             title: 'Burj Khalifa "At The Top", Dubai Aquarium & Dubai Mall',
-            desc: 'Enjoy buffet breakfast at Avani Deira Hotel. Transfer to Downtown Dubai and board the worldâ€™s fastest double-deck elevators to the 124th & 125th floors of Burj Khalifa for 360-degree panoramic skyline views. Explore the Dubai Aquarium & Underwater Zoo, marveling at thousands of aquatic animals and the giant 10-million-liter tank. Watch the musical Dubai Fountain show in the evening.'
+            desc: 'Enjoy buffet breakfast at Avani Deira Hotel. Transfer to Downtown Dubai and board the world’s fastest double-deck elevators to the 124th & 125th floors of Burj Khalifa for 360-degree panoramic skyline views. Explore the Dubai Aquarium & Underwater Zoo, marveling at thousands of aquatic animals and the giant 10-million-liter tank. Watch the musical Dubai Fountain show in the evening.'
           },
           {
             day: 3,
@@ -908,7 +908,7 @@
           'Dedicated Chauffeur & 5-Star Waterfront Hotel'
         ],
         inclusions: [
-          '4 Nights at 5-Star Waterfront Hotel (Radisson Blu / SwissÃ´tel Al Ghurair)',
+          '4 Nights at 5-Star Waterfront Hotel (Radisson Blu / Swissôtel Al Ghurair)',
           'Daily International Gourmet Breakfast Buffet',
           'Full-day private chauffeur tour to Abu Dhabi (Grand Mosque, Corniche & Louvre)',
           'Private 2-Hour Luxury Yacht Cruise past Dubai Marina, JBR & Atlantis The Palm',
@@ -1057,7 +1057,7 @@
           {
             day: 3,
             title: 'Overwater Spa Indulgence & Sunset Dolphin Cruise',
-            desc: 'Pamper yourselves with an overwater couples spa massage with glass floor ocean viewing. In the late afternoon, set sail on a traditional Maldivian yacht for a sunset dolphin watching cruise accompanied by canapÃ©s.'
+            desc: 'Pamper yourselves with an overwater couples spa massage with glass floor ocean viewing. In the late afternoon, set sail on a traditional Maldivian yacht for a sunset dolphin watching cruise accompanied by canapés.'
           },
           {
             day: 4,
@@ -1470,10 +1470,10 @@
         ],
         inclusions: [
           '3 Nights in Private Pool Villa in Ubud + 2 Nights at Beach Resort in Seminyak',
-          'Daily Ã  la carte breakfast with floating breakfast option in villa',
+          'Daily à la carte breakfast with floating breakfast option in villa',
           'Private AC vehicle throughout with friendly English-speaking Balinese driver guide',
           'Return high-speed boat tickets between Sanur and Nusa Penida island',
-          'Full-day private Nusa Penida island tour (Kelingking, Broken Beach, Angelâ€™s Billabong)',
+          'Full-day private Nusa Penida island tour (Kelingking, Broken Beach, Angel’s Billabong)',
           'Uluwatu Temple & Kecak Fire Dance sunset performance tickets',
           'Tegallalang Giant Jungle Swing and Ubud Monkey Forest passes',
           'Emirates flight booking support & airport transfers',
@@ -1498,7 +1498,7 @@
           {
             day: 4,
             title: 'Nusa Penida Island Expedition: Kelingking T-Rex',
-            desc: 'Early morning speed boat to Nusa Penida. Stand above the famous T-Rex shaped cliff at Kelingking Beach, marvel at natural sea arches at Broken Beach, and swim in Angelâ€™s Billabong natural infinity pool.'
+            desc: 'Early morning speed boat to Nusa Penida. Stand above the famous T-Rex shaped cliff at Kelingking Beach, marvel at natural sea arches at Broken Beach, and swim in Angel’s Billabong natural infinity pool.'
           },
           {
             day: 5,

@@ -52,13 +52,28 @@
     return null;
   }
 
+  // Sanitize any double-encoded UTF-8 mojibake sequences or raw emoji prefixes from legacy/external strings
+  function cleanMojibakeString(val) {
+    if (val === null || val === undefined) return '';
+    return String(val)
+      .replace(/(?:[\u00C3\u00C2][\x80-\xFF\u0100-\u024F\u02C6\u02DC\u2010-\u203F\u20AC\u2122]*|\u00E2[\x80-\xFF\u0152\u0153\u0160\u0161\u0178\u017D\u017E\u0192\u02C6\u02DC\u2010-\u203F\u20AC\u2122]+|\u00F0[\x80-\xFF\u0152\u0153\u0160\u0161\u0178\u017D\u017E\u0192\u02C6\u02DC\u2010-\u203F\u20AC\u2122]+|\uFFFD)+/g, '')
+      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function normalizeContactChannel(val) {
+    const cleaned = cleanMojibakeString(val).toLowerCase();
+    return (cleaned.includes('call') || cleaned.includes('phone')) ? 'Phone Call' : 'WhatsApp';
+  }
+
   // Fallback REST fetch if JS client SDK is loading
   async function restQuery(endpoint, options = {}) {
     const url = `${SUPABASE_URL}/rest/v1/${endpoint}`;
     const headers = Object.assign({
       'apikey': SUPABASE_ANON_KEY,
       'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
-      'Content-Type': 'application/json'
+      'Content-Type': 'application/json; charset=utf-8'
     }, options.headers || {});
     return fetch(url, Object.assign({}, options, { headers }));
   }
@@ -253,15 +268,15 @@
     },
 
     /**
-     * Frictionless Lead Capture: save lead into client_leads
+     * Frictionless Lead Capture: save lead into client_leads (pure UTF-8 / ASCII channel labels)
      */
-    async submitLead({ full_name, phone, service_interest, contact_method }) {
+    async submitLead({ full_name, fullName, phone, service_interest, service, contact_method, contactMethod }) {
       const client = getClient();
       const payload = {
-        full_name: String(full_name || '').trim(),
-        phone: String(phone || '').trim(),
-        service_interest: String(service_interest || 'General Inquiry').trim(),
-        contact_method: String(contact_method || 'WhatsApp').trim(),
+        full_name: cleanMojibakeString(full_name || fullName || ''),
+        phone: cleanMojibakeString(phone || ''),
+        service_interest: cleanMojibakeString(service_interest || service || 'General Inquiry') || 'General Inquiry',
+        contact_method: normalizeContactChannel(contact_method || contactMethod || 'WhatsApp'),
         status: 'New'
       };
 
@@ -287,10 +302,19 @@
     },
 
     /**
-     * Fetch recent client leads for admin portal
+     * Fetch recent client leads for admin portal (sanitizing any historical mojibake records)
      */
     async fetchLeads() {
       const client = getClient();
+      const sanitizeRows = (rows) => (Array.isArray(rows) ? rows.map(r => ({
+        ...r,
+        full_name: cleanMojibakeString(r.full_name || 'Guest') || 'Guest',
+        phone: cleanMojibakeString(r.phone || ''),
+        service_interest: cleanMojibakeString(r.service_interest || 'General Inquiry') || 'General Inquiry',
+        contact_method: normalizeContactChannel(r.contact_method),
+        status: cleanMojibakeString(r.status || 'New') || 'New'
+      })) : []);
+
       try {
         if (client) {
           const { data, error } = await client
@@ -298,12 +322,12 @@
             .select('*')
             .order('created_at', { ascending: false });
           if (!error && Array.isArray(data)) {
-            return data;
+            return sanitizeRows(data);
           }
         } else {
           const res = await restQuery('client_leads?select=*&order=created_at.desc');
           if (res.ok) {
-            return await res.json();
+            return sanitizeRows(await res.json());
           }
         }
       } catch (err) {
