@@ -356,9 +356,11 @@
     launcher.setAttribute('title', 'Ask Dinu');
     launcher.setAttribute('data-tooltip', t.launcherText);
     launcher.innerHTML = `
-      <span class="dinu-launcher-pulse-ring" aria-hidden="true"></span>
-      <img src="/assets/images/dinu-ai-avatar.png" alt="Ask Dinu — Star Plus Travel Assistant" class="dinu-avatar-img" width="58" height="58" loading="eager" decoding="async" />
-      <span class="tamm-online-dot" aria-hidden="true"></span>
+      <div class="dinu-float-stage">
+        <span class="dinu-launcher-pulse-ring" aria-hidden="true"></span>
+        <img src="/assets/images/dinu-ai-avatar.png" alt="Ask Dinu — Star Plus Travel Assistant" class="dinu-avatar-img" width="58" height="58" loading="eager" decoding="async" />
+        <span class="tamm-online-dot" aria-hidden="true"></span>
+      </div>
     `;
 
     // 2. TAMM Luxury Architecture Drawer / Modal Panel

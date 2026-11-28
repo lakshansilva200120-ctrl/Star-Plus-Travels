@@ -5320,7 +5320,7 @@ html.light .dwell-subtext {
   }
 }
 
-/* 1. Launcher Button Positioning (Above Floating WhatsApp Widget - Custom Dinu Avatar) */
+/* 1. Launcher Button Positioning & Continuous Floating Levitation (Custom Dinu Avatar) */
 @keyframes dinu-pulse-ring {
   0% {
     transform: scale(0.96);
@@ -5339,6 +5339,27 @@ html.light .dwell-subtext {
   }
 }
 
+@keyframes assistantFloat {
+  0% {
+    transform: translateY(0px) rotate(0deg);
+    filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.52)) drop-shadow(0 0 10px rgba(245, 158, 11, 0.28)) drop-shadow(0 0 6px rgba(6, 182, 212, 0.18));
+  }
+  35% {
+    transform: translateY(-5px) rotate(1.5deg);
+  }
+  50% {
+    transform: translateY(-8px) rotate(0.6deg);
+    filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.62)) drop-shadow(0 0 18px rgba(245, 158, 11, 0.52)) drop-shadow(0 0 12px rgba(6, 182, 212, 0.35));
+  }
+  75% {
+    transform: translateY(-3px) rotate(-1deg);
+  }
+  100% {
+    transform: translateY(0px) rotate(0deg);
+    filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.52)) drop-shadow(0 0 10px rgba(245, 158, 11, 0.28)) drop-shadow(0 0 6px rgba(6, 182, 212, 0.18));
+  }
+}
+
 .starplus-assistant-launcher {
   width: 58px !important;
   height: 58px !important;
@@ -5354,10 +5375,23 @@ html.light .dwell-subtext {
   border: none !important;
   box-shadow: none !important;
   cursor: pointer !important;
-  transition: all 0.3s ease !important;
+  will-change: transform;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1) !important;
   z-index: 9999 !important;
   user-select: none !important;
   text-decoration: none !important;
+}
+
+.dinu-float-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  will-change: transform;
+  animation: assistantFloat 3.2s ease-in-out infinite;
 }
 
 @media (max-width: 640px) {
@@ -5387,20 +5421,32 @@ html.light .dwell-subtext {
   border-radius: 50% !important;
   display: block !important;
   pointer-events: none;
-  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.55));
   transition: filter 0.3s ease !important;
 }
 
 .starplus-assistant-launcher:hover {
-  transform: translateY(-4px) scale(1.05) !important;
+  transform: translateY(-6px) scale(1.08) !important;
+}
+
+.starplus-assistant-launcher:hover .dinu-float-stage {
+  animation-play-state: paused;
 }
 
 .starplus-assistant-launcher:hover .dinu-avatar-img {
-  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.7)) drop-shadow(0 0 14px rgba(245, 158, 11, 0.5));
+  filter: drop-shadow(0 0 16px rgba(245, 158, 11, 0.55)) drop-shadow(0 0 10px rgba(6, 182, 212, 0.4));
 }
 
 .starplus-assistant-launcher:active {
-  transform: translateY(-1px) scale(0.97) !important;
+  transform: translateY(-2px) scale(0.97) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .starplus-assistant-launcher,
+  .dinu-float-stage,
+  .dinu-launcher-pulse-ring {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 /* Tooltip on hover */
