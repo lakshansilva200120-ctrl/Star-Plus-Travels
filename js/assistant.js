@@ -351,6 +351,8 @@
     panel.className = 'starplus-assistant-panel hidden';
     panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-hidden', 'true');
+    panel.setAttribute('inert', '');
+    panel.inert = true;
     panel.setAttribute('aria-label', 'Dinu — Travel Assistant Dialog');
     panel.innerHTML = `
       <!-- Top Bar with Close Button (✕) -->
@@ -364,7 +366,6 @@
         <button 
           type="button" 
           id="assistantMinimizeBtn" 
-          onclick="typeof closeConciergeModal === 'function' ? closeConciergeModal() : (window.StarplusAssistant && window.StarplusAssistant.close())" 
           aria-label="Close Dinu" 
           title="Close Dinu"
           class="w-8 h-8 rounded-full bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition-all border border-slate-700/50 hover:scale-105 active:scale-95 cursor-pointer"
@@ -529,8 +530,8 @@
     renderPromptsTray();
   }
 
-  // Centralized open/close state controller (syncs panel + hides floating toggles & badge cleanly)
-  function setAssistantOpen(open) {
+  // Centralized open/close state controller (manages focus & inert cleanly before aria-hidden)
+  function setAssistantOpen(open, restoreLauncherFocus = true) {
     const panel = document.getElementById('starplusAssistantPanel');
     const launcher = document.getElementById('starplusAssistantLauncher');
     const waBtns = document.querySelectorAll('#global-whatsapp-btn, .whatsapp-floating');
@@ -540,40 +541,75 @@
     isPanelOpen = typeof open === 'boolean' ? open : panel.classList.contains('hidden');
 
     if (isPanelOpen) {
+      // Blur launcher or WhatsApp button before hiding them so no hidden element retains focus
+      if (launcher && (document.activeElement === launcher || launcher.contains(document.activeElement))) {
+        document.activeElement.blur();
+      }
+      waBtns.forEach(btn => {
+        if (document.activeElement === btn || btn.contains(document.activeElement)) {
+          document.activeElement.blur();
+        }
+      });
+
+      panel.inert = false;
+      panel.removeAttribute('inert');
       panel.classList.remove('hidden');
       panel.setAttribute('aria-hidden', 'false');
       document.body.classList.add('dinu-chat-open');
+
       if (launcher) {
         launcher.setAttribute('aria-expanded', 'true');
+        launcher.inert = true;
+        launcher.setAttribute('inert', '');
         launcher.style.opacity = '0';
         launcher.style.pointerEvents = 'none';
         launcher.style.visibility = 'hidden';
       }
       waBtns.forEach(btn => {
+        btn.inert = true;
+        btn.setAttribute('inert', '');
         btn.setAttribute('aria-hidden', 'true');
         btn.style.opacity = '0';
         btn.style.pointerEvents = 'none';
         btn.style.visibility = 'hidden';
       });
       setTimeout(() => {
-        if (input) input.focus();
+        if (input && isPanelOpen) input.focus({ preventScroll: true });
       }, 150);
     } else {
-      panel.classList.add('hidden');
-      panel.setAttribute('aria-hidden', 'true');
+      // 1. Blur active element FIRST before setting aria-hidden="true" or adding hidden
+      const focusWasInPanel = Boolean(document.activeElement && panel.contains(document.activeElement));
+      if (focusWasInPanel || restoreLauncherFocus) {
+        document.activeElement?.blur?.();
+      }
+
+      // 2. Restore launcher visibility & un-inert BEFORE returning focus to launcher
       document.body.classList.remove('dinu-chat-open');
       if (launcher) {
+        launcher.inert = false;
+        launcher.removeAttribute('inert');
         launcher.setAttribute('aria-expanded', 'false');
         launcher.style.opacity = '';
         launcher.style.pointerEvents = '';
         launcher.style.visibility = '';
+        if ((restoreLauncherFocus || focusWasInPanel) && typeof launcher.focus === 'function') {
+          launcher.focus({ preventScroll: true });
+        }
       }
       waBtns.forEach(btn => {
+        btn.inert = false;
+        btn.removeAttribute('inert');
         btn.setAttribute('aria-hidden', 'false');
         btn.style.opacity = '';
         btn.style.pointerEvents = '';
         btn.style.visibility = '';
       });
+
+      // 3. Apply inert, aria-hidden="true", and hidden class AFTER focus has moved out
+      panel.inert = true;
+      panel.setAttribute('inert', '');
+      panel.setAttribute('aria-hidden', 'true');
+      panel.classList.add('hidden');
     }
   }
 
@@ -586,8 +622,8 @@
     const plusBtn = panel.querySelector('#assistantPlusActionBtn');
     const cardsWrapper = panel.querySelector('#assistantCapabilityCards');
 
-    function toggleAssistant(open) {
-      setAssistantOpen(open);
+    function toggleAssistant(open, restoreFocus = true) {
+      setAssistantOpen(open, restoreFocus);
     }
 
     function togglePromptsTray() {
@@ -630,10 +666,10 @@
       }
     });
 
-    // Close when clicking outside on desktop
+    // Close when clicking outside on desktop (preserve focus if user clicked another page control)
     document.addEventListener('click', (e) => {
       if (!panel.classList.contains('hidden') && !panel.contains(e.target) && !launcher.contains(e.target)) {
-        toggleAssistant(false);
+        toggleAssistant(false, false);
       }
     });
 
