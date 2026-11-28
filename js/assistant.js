@@ -543,11 +543,11 @@
     renderPromptsTray();
   }
 
-  // Centralized open/close state controller (syncs panel + hides floating toggles cleanly)
+  // Centralized open/close state controller (syncs panel + hides floating toggles & badge cleanly)
   function setAssistantOpen(open) {
     const panel = document.getElementById('starplusAssistantPanel');
     const launcher = document.getElementById('starplusAssistantLauncher');
-    const waBtn = document.getElementById('global-whatsapp-btn') || document.querySelector('.whatsapp-floating');
+    const waBtns = document.querySelectorAll('#global-whatsapp-btn, .whatsapp-floating');
     const input = document.getElementById('assistantChatInput');
     if (!panel) return;
 
@@ -557,8 +557,18 @@
       panel.classList.remove('hidden');
       panel.setAttribute('aria-hidden', 'false');
       document.body.classList.add('dinu-chat-open');
-      if (launcher) launcher.setAttribute('aria-expanded', 'true');
-      if (waBtn) waBtn.setAttribute('aria-hidden', 'true');
+      if (launcher) {
+        launcher.setAttribute('aria-expanded', 'true');
+        launcher.style.opacity = '0';
+        launcher.style.pointerEvents = 'none';
+        launcher.style.visibility = 'hidden';
+      }
+      waBtns.forEach(btn => {
+        btn.setAttribute('aria-hidden', 'true');
+        btn.style.opacity = '0';
+        btn.style.pointerEvents = 'none';
+        btn.style.visibility = 'hidden';
+      });
       setTimeout(() => {
         if (input) input.focus();
       }, 150);
@@ -566,8 +576,18 @@
       panel.classList.add('hidden');
       panel.setAttribute('aria-hidden', 'true');
       document.body.classList.remove('dinu-chat-open');
-      if (launcher) launcher.setAttribute('aria-expanded', 'false');
-      if (waBtn) waBtn.setAttribute('aria-hidden', 'false');
+      if (launcher) {
+        launcher.setAttribute('aria-expanded', 'false');
+        launcher.style.opacity = '';
+        launcher.style.pointerEvents = '';
+        launcher.style.visibility = '';
+      }
+      waBtns.forEach(btn => {
+        btn.setAttribute('aria-hidden', 'false');
+        btn.style.opacity = '';
+        btn.style.pointerEvents = '';
+        btn.style.visibility = '';
+      });
     }
   }
 
@@ -756,10 +776,12 @@
   }
 
   // Append Chat Message Bubbles
-  function appendMessage(sender, text, action, queryTopic) {
+  function appendMessage(sender, text, action, queryTopic, options) {
     const container = document.getElementById('assistantMessages');
     const scrollBody = document.getElementById('assistantBody');
     if (!container) return;
+
+    const opts = options || {};
 
     if (sender === 'user') {
       const bubble = document.createElement('div');
@@ -773,33 +795,62 @@
     } else {
       const bubble = document.createElement('div');
       bubble.className = 'flex items-start gap-2.5 max-w-[95%]';
+
+      const cleanActionLabel = action && action.label ? action.label.replace(/\s*→$/, '') : '';
+      const waInquiryText = queryTopic
+        ? `Hi Star Plus Travel, I'd like to inquire about: ${queryTopic}`
+        : `Hi Star Plus Travel, I'd like to speak with a travel specialist.`;
+
+      const showFooter = !opts.isSmallTalk || Boolean(action);
+
       bubble.innerHTML = `
         <img src="/assets/images/dinu-ai-avatar.png" alt="Dinu" class="w-8 h-8 rounded-full object-cover flex-shrink-0 shadow-md" width="32" height="32" decoding="async" />
-        <div class="assistant-bot-bubble rounded-2xl rounded-tl-sm p-3.5 text-xs sm:text-sm shadow-lg leading-relaxed flex-1">
+        <div class="assistant-bot-bubble rounded-2xl rounded-tl-sm p-3.5 text-xs sm:text-sm shadow-lg leading-relaxed flex-1 min-w-0">
           <div class="space-y-2 assistant-markdown-text">${formatMarkdown(text)}</div>
-          
+          <div class="assistant-inline-chips flex flex-wrap gap-1.5 mt-2.5 empty:hidden"></div>
+          ${showFooter ? `
           <div class="mt-3 pt-2.5 border-t assistant-meta-divider flex flex-wrap items-center justify-between gap-2">
             ${action ? `
               <a href="${action.url}" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-600 dark:text-amber-300 text-xs font-bold border border-amber-500/35 transition-colors">
-                ${action.label} →
+                ${escapeHtml(cleanActionLabel)} →
               </a>
             ` : '<span></span>'}
 
             <a 
-              href="https://wa.me/${CONFIG.phone}?text=${encodeURIComponent('Hi Starplus Travels, ' + (queryTopic || 'I would like to inquire with a concierge specialist.'))}" 
+              href="https://wa.me/${CONFIG.phone}?text=${encodeURIComponent(waInquiryText)}" 
               target="_blank" 
               rel="noopener noreferrer" 
               class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#25D366]/15 hover:bg-[#25D366]/25 text-[#25D366] text-xs font-bold border border-[#25D366]/30 transition-colors"
               title="Continue on WhatsApp with this request"
             >
-              <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
+              <svg class="w-3.5 h-3.5 fill-current flex-shrink-0" viewBox="0 0 24 24">
                 <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/>
               </svg>
               <span>Continue on WhatsApp with this request</span>
             </a>
           </div>
+          ` : ''}
         </div>
       `;
+
+      if (Array.isArray(opts.chips) && opts.chips.length > 0) {
+        const chipsBox = bubble.querySelector('.assistant-inline-chips');
+        if (chipsBox) {
+          opts.chips.forEach(chipItem => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'tamm-prompt-pill';
+            btn.innerHTML = `<span>✦</span><span>${escapeHtml(chipItem.label)}</span>`;
+            btn.addEventListener('click', (ev) => {
+              ev.stopPropagation();
+              if (isGenerating) return;
+              executeUserTurn(chipItem.query || chipItem.label, chipItem.label);
+            });
+            chipsBox.appendChild(btn);
+          });
+        }
+      }
+
       container.appendChild(bubble);
     }
 
@@ -809,12 +860,9 @@
   // Update Dynamic WhatsApp Handoff Link with Session Context
   function updateWhatsAppHandoff(lastTopic) {
     const waLink = document.getElementById('assistantWaHandoffLink');
-    if (!waLink) return;
+    if (!waLink || !lastTopic) return;
 
-    const currentLang = isSinhalaQuery(lastTopic) ? 'si' : getActiveLanguage();
-    const t = I18N[currentLang] || I18N.en;
-
-    const message = `${t.waPreMessage}"${lastTopic}". Please connect me with a concierge specialist for custom pricing and itinerary confirmation.`;
+    const message = `Hi Star Plus Travel, I'd like to inquire about: ${lastTopic}`;
     waLink.href = `https://wa.me/${CONFIG.phone}?text=${encodeURIComponent(message)}`;
   }
 
@@ -837,8 +885,8 @@
     const queryLang = isSinhalaQuery(query) ? 'si' : getActiveLanguage();
 
     try {
-      // Natural processing delay
-      const delay = Math.min(800, 350 + query.length * 8);
+      // Natural responsive concierge delay
+      const delay = Math.min(600, 260 + query.length * 6);
       await new Promise(r => setTimeout(r, delay));
 
       let result;
@@ -852,14 +900,20 @@
 
       const action = result.actionLabel ? { label: result.actionLabel, url: result.actionUrl } : null;
       appendMessage(
-        'assistant', 
-        result.text, 
+        'assistant',
+        result.text,
         action,
-        result.handoffTopic || query
+        result.handoffTopic || query,
+        {
+          chips: result.chips || null,
+          isSmallTalk: Boolean(result.isSmallTalk)
+        }
       );
       sessionHistory.push({ role: 'assistant', content: result.text });
 
-      updateWhatsAppHandoff(result.handoffTopic || query);
+      if (!result.isSmallTalk) {
+        updateWhatsAppHandoff(result.handoffTopic || query);
+      }
     } catch (err) {
       console.error("Starplus Assistant execution error:", err);
       if (typingIndicator) typingIndicator.classList.add('hidden');
@@ -881,13 +935,16 @@
   }
 
   function formatMarkdown(text) {
-    return text
+    return String(text || '')
       .split('\n\n')
       .map(p => {
-        let formatted = p.replace(/\*\*(.*?)\*\*/g, '<strong class="text-amber-300 font-bold">$1</strong>');
+        let safe = escapeHtml(p);
+        let formatted = safe
+          .replace(/\*\*(.*?)\*\*/g, '<strong class="text-amber-600 dark:text-amber-300 font-bold">$1</strong>')
+          .replace(/\*([^\s*][^*]*?[^\s*]|\S)\*/g, '<em class="text-amber-700/90 dark:text-amber-200/90 not-italic font-semibold text-[11px] sm:text-xs">$1</em>');
         if (formatted.startsWith('• ')) {
           const items = formatted.split('\n• ').map(item => `<li class="mt-1">${item.replace(/^• /, '')}</li>`).join('');
-          return `<ul class="list-disc pl-4 space-y-1 text-slate-200">${items}</ul>`;
+          return `<ul class="list-disc pl-4 space-y-1">${items}</ul>`;
         }
         return `<p>${formatted.replace(/\n/g, '<br/>')}</p>`;
       })

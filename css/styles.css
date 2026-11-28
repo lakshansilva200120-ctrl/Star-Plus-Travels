@@ -5926,10 +5926,12 @@ body.dark .tamm-prompt-pill:hover {
 
 body.dinu-chat-open #starplusAssistantLauncher,
 body.dinu-chat-open .starplus-assistant-launcher,
+body.dinu-chat-open .starplus-assistant-launcher::after,
 body.dinu-chat-open #global-whatsapp-btn,
 body.dinu-chat-open .whatsapp-floating,
 body:has(#starplusAssistantPanel:not(.hidden)) #starplusAssistantLauncher,
 body:has(#starplusAssistantPanel:not(.hidden)) .starplus-assistant-launcher,
+body:has(#starplusAssistantPanel:not(.hidden)) .starplus-assistant-launcher::after,
 body:has(#starplusAssistantPanel:not(.hidden)) #global-whatsapp-btn,
 body:has(#starplusAssistantPanel:not(.hidden)) .whatsapp-floating {
   opacity: 0 !important;
