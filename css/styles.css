@@ -6183,3 +6183,141 @@ html.dark .google-reviews-showcase {
     margin-bottom: -42px;
   }
 }
+
+/* ==========================================================================
+   Executive Meeting Room Card & Full-Screen Jitsi Video Modal
+   ========================================================================== */
+.sp-exec-meeting-card {
+  position: relative;
+  border-radius: 1.5rem;
+  padding: 2rem 2.25rem;
+  background: linear-gradient(145deg, #070d19 0%, #0b1326 55%, #111b33 100%) !important;
+  border: 1px solid rgba(245, 158, 11, 0.35) !important;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35) !important;
+  color: #ffffff !important;
+  overflow: hidden;
+}
+
+@media (max-width: 640px) {
+  .sp-exec-meeting-card {
+    padding: 1.5rem 1.25rem;
+  }
+}
+
+.sp-exec-meeting-card h2,
+.sp-exec-meeting-card h3 {
+  color: #ffffff !important;
+}
+
+.sp-exec-meeting-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  background: rgba(2, 6, 23, 0.88) !important;
+  border: 1px solid rgba(71, 85, 105, 0.85) !important;
+  color: #f8fafc !important;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.sp-exec-meeting-input::placeholder {
+  color: #94a3b8 !important;
+}
+
+.sp-exec-meeting-input:focus {
+  border-color: #fbbf24 !important;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18) !important;
+}
+
+.sp-invite-verified-banner {
+  border-radius: 1rem;
+  padding: 1rem 1.25rem;
+  background: rgba(6, 78, 59, 0.45) !important;
+  border: 1px solid rgba(16, 185, 129, 0.45) !important;
+}
+
+.sp-invite-error-banner {
+  border-radius: 1rem;
+  padding: 1rem 1.25rem;
+  background: rgba(76, 5, 25, 0.55) !important;
+  border: 1px solid rgba(244, 63, 94, 0.45) !important;
+}
+
+/* Full-screen fixed overlay modal (prevents any page content bleed-through) */
+.sp-jitsi-modal-backdrop {
+  position: fixed !important;
+  inset: 0 !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  z-index: 99999 !important;
+  background: rgba(6, 10, 20, 0.94) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 16px !important;
+  box-sizing: border-box !important;
+}
+
+.sp-jitsi-modal-backdrop.hidden {
+  display: none !important;
+}
+
+.sp-jitsi-modal-card {
+  width: 100% !important;
+  max-width: 1120px !important;
+  height: 85dvh !important;
+  min-height: 540px !important;
+  max-height: calc(100dvh - 24px) !important;
+  background: #0b1120 !important;
+  border: 1px solid rgba(245, 158, 11, 0.45) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 32px 90px rgba(0, 0, 0, 0.9) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  position: relative !important;
+  z-index: 100000 !important;
+}
+
+@media (max-width: 640px) {
+  .sp-jitsi-modal-backdrop {
+    padding: 8px !important;
+  }
+  .sp-jitsi-modal-card {
+    height: 92dvh !important;
+    min-height: 480px !important;
+    border-radius: 16px !important;
+  }
+}
+
+.sp-jitsi-modal-header {
+  background: #060a14 !important;
+  border-bottom: 1px solid rgba(245, 158, 11, 0.28) !important;
+  padding: 12px 18px !important;
+  flex-shrink: 0 !important;
+}
+
+.sp-jitsi-mount {
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  min-height: 460px !important;
+  height: 100% !important;
+  background: #0b1120 !important;
+  position: relative !important;
+  overflow: hidden !important;
+}
+
+.sp-jitsi-mount iframe {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 460px !important;
+  border: 0 !important;
+  display: block !important;
+}

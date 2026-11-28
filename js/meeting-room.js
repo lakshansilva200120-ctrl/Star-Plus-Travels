@@ -506,7 +506,8 @@
   }
 
   /**
-   * Mounts a clean, zero-download Jitsi video room inside parentNode and enforces automatic hangup at `room.exp`
+   * Mounts a clean, zero-download Jitsi video room inside parentNode, locks body scroll,
+   * skips Jitsi's secondary pre-join screen, and enforces automatic hangup at `room.exp`
    */
   async function mountJitsiSession(config) {
     const { parentNode, room, displayName, onCountdownTick, onSessionEnded, onExpired } = config;
@@ -514,29 +515,50 @@
 
     parentNode.innerHTML = '';
 
+    if (typeof document !== 'undefined' && document.body) {
+      document.body.style.overflow = 'hidden';
+      document.documentElement.style.overflow = 'hidden';
+    }
+
+    const resolvedName = String(displayName || 'VIP Guest').trim() || 'VIP Guest';
+
     const api = new JitsiAPI(JITSI_DOMAIN, {
       roomName: room.roomSlug,
       width: '100%',
       height: '100%',
       parentNode,
       userInfo: {
-        displayName: String(displayName || 'Star Plus Guest').trim()
+        displayName: resolvedName
       },
       configOverwrite: {
+        prejoinConfig: { enabled: false },
+        prejoinPageEnabled: false,
+        disableDeepLinking: true,
         startWithAudioMuted: false,
         startWithVideoMuted: false,
-        disableDeepLinking: true,
-        prejoinPageEnabled: false,
         enableWelcomePage: false,
         subject: room.title || 'Star Plus Executive Meeting'
       },
       interfaceConfigOverwrite: {
         SHOW_JITSI_WATERMARK: false,
         SHOW_WATERMARK_FOR_GUESTS: false,
+        SHOW_BRAND_WATERMARK: false,
         MOBILE_APP_PROMO: false,
-        TOOLBAR_BUTTONS: ['microphone', 'camera', 'desktop', 'chat', 'raisehand', 'tileview', 'hangup']
+        TOOLBAR_BUTTONS: ['microphone', 'camera', 'desktop', 'chat', 'raisehand', 'tileview', 'fullscreen', 'hangup']
       }
     });
+
+    // Guarantee full-width / full-height iframe inside flex mount container
+    try {
+      const iframeEl = typeof api.getIFrame === 'function' ? api.getIFrame() : parentNode.querySelector('iframe');
+      if (iframeEl) {
+        iframeEl.style.width = '100%';
+        iframeEl.style.height = '100%';
+        iframeEl.style.minHeight = '460px';
+        iframeEl.style.border = '0';
+        iframeEl.style.display = 'block';
+      }
+    } catch (_) {}
 
     let disposed = false;
     let timerId = null;
@@ -547,6 +569,10 @@
       if (timerId) {
         clearInterval(timerId);
         timerId = null;
+      }
+      if (typeof document !== 'undefined' && document.body) {
+        document.body.style.overflow = '';
+        document.documentElement.style.overflow = '';
       }
       try {
         api.dispose();
