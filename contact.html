@@ -33,7 +33,7 @@
   <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 
   <!-- Custom Styles -->
-  <link rel="stylesheet" href="css/styles.css?v=6.2.1">
+  <link rel="stylesheet" href="css/styles.css?v=6.2.2">
 
     <!-- Immediate Theme Initialization Script (Strict OS Auto-Sync with Preference Memory) -->
   <script>
@@ -763,106 +763,31 @@
     </div>
   </section>
 
-  <!-- Executive Meeting Room (100% Browser-Based HD Video Consultation) -->
-  <section id="executive-meeting-room" class="py-8 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full">
-    <div class="sp-exec-meeting-card">
-      <div class="relative z-10 space-y-6">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-5">
-          <div>
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/35 text-[10px] font-bold uppercase tracking-widest text-amber-400 mb-2">
-              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-              <span>Private Concierge Video Suite &bull; Zero Downloads</span>
-            </div>
-            <h2 class="text-2xl sm:text-3xl font-extrabold text-white font-heading flex items-center gap-2.5">
-              <i class="fa-solid fa-video text-amber-400 text-xl sm:text-2xl"></i>
-              <span>Executive Meeting Room</span>
-            </h2>
-            <p class="text-xs sm:text-sm text-slate-300 mt-1.5 max-w-2xl leading-relaxed">
-              Joining a scheduled VIP itinerary walkthrough or B2B partner call? Enter your 6-digit access code or invite token from our team to connect instantly in HD.
-            </p>
-          </div>
+  <!-- Compact Executive Meeting Room Trigger Bar -->
+  <section id="executive-meeting-room" class="pt-6 pb-2 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full">
+    <div class="sp-exec-trigger-bar">
+      <div class="flex items-center gap-3.5 min-w-0">
+        <div class="w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-500/35 flex items-center justify-center text-amber-400 shrink-0 shadow-inner">
+          <i class="fa-solid fa-video text-base"></i>
         </div>
-
-        <!-- Auto-Validated Invite Status Banner -->
-        <div id="contactInviteValidatedBox" class="hidden sp-invite-verified-banner flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div class="flex items-start sm:items-center gap-3 min-w-0">
-            <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-500/35 flex items-center justify-center text-emerald-400 shrink-0">
-              <i class="fa-solid fa-circle-check"></i>
-            </div>
-            <div class="min-w-0">
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">Invite Verified</span>
-                <span id="contactValidatedCategory" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">VIP Client</span>
-              </div>
-              <h3 id="contactValidatedTitle" class="text-sm sm:text-base font-bold text-white truncate mt-0.5">Executive Consultation</h3>
-            </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h2 class="text-sm sm:text-base font-extrabold text-white font-heading tracking-tight">Executive Meeting Room</h2>
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" aria-hidden="true"></span>
           </div>
-          <div class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-900 border border-emerald-500/35 text-xs font-mono text-emerald-300 shrink-0 self-start sm:self-center">
-            <i class="fa-regular fa-clock text-amber-400"></i>
-            <span>Valid for:</span>
-            <strong id="contactValidatedCountdown">--:--</strong>
-          </div>
+          <p class="text-xs text-slate-300 mt-0.5 leading-snug">
+            Have an invite code for a VIP or B2B video consultation?
+          </p>
         </div>
-
-        <!-- Validation / Expiry Error Banner -->
-        <div id="contactMeetingErrorBox" class="hidden sp-invite-error-banner flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div class="flex items-start gap-2.5 text-xs sm:text-sm text-rose-200">
-            <i class="fa-solid fa-circle-exclamation text-rose-400 mt-0.5 shrink-0"></i>
-            <span id="contactMeetingErrorText">This meeting code or link has expired. Please request a new invite from Star Plus Travel.</span>
-          </div>
-          <a
-            href="https://wa.me/971527582293?text=Hi%20Star%20Plus%20Travel%2C%20could%20you%20please%20send%20me%20a%20new%20Executive%20Meeting%20Room%20invite%3F"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="px-3.5 py-2 rounded-xl bg-[#25D366]/20 hover:bg-[#25D366]/30 border border-[#25D366]/40 text-[#25D366] text-xs font-bold whitespace-nowrap inline-flex items-center gap-1.5 transition-colors self-start sm:self-center"
-          >
-            <i class="fa-brands fa-whatsapp"></i>
-            <span>Request New Invite</span>
-          </a>
-        </div>
-
-        <!-- Join Meeting Form -->
-        <form id="contactJoinMeetingForm" class="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-end" novalidate>
-          <div class="sm:col-span-5">
-            <label for="contactMeetingCodeInput" class="block text-[11px] font-bold uppercase tracking-wider text-amber-300 mb-1.5">
-              Meeting Code or Invite Token *
-            </label>
-            <input
-              type="text"
-              id="contactMeetingCodeInput"
-              placeholder="Enter your Meeting Code or Invite Token"
-              autocomplete="off"
-              required
-              class="sp-exec-meeting-input text-xs sm:text-sm font-mono"
-            />
-          </div>
-
-          <div class="sm:col-span-4">
-            <label for="contactGuestNameInput" class="block text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-1.5">
-              Your Name (Optional)
-            </label>
-            <input
-              type="text"
-              id="contactGuestNameInput"
-              placeholder="e.g., David Miller"
-              maxlength="50"
-              autocomplete="name"
-              class="sp-exec-meeting-input text-xs sm:text-sm"
-            />
-          </div>
-
-          <div class="sm:col-span-3">
-            <button
-              type="submit"
-              id="contactJoinMeetingBtn"
-              class="w-full py-3 px-5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-extrabold text-xs uppercase tracking-wider shadow-lg shadow-amber-500/25 transition-all hover:scale-[1.01] active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <i class="fa-solid fa-right-to-bracket"></i>
-              <span>Join Meeting Room</span>
-            </button>
-          </div>
-        </form>
       </div>
+
+      <button
+        type="button"
+        id="openMeetingEntryModalBtn"
+        class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-extrabold text-xs uppercase tracking-wider shadow-lg shadow-amber-500/20 transition-all hover:scale-[1.02] active:scale-95 whitespace-nowrap shrink-0 cursor-pointer flex items-center justify-center gap-1.5"
+      >
+        <span>Enter Meeting Room &rarr;</span>
+      </button>
     </div>
   </section>
 
@@ -1084,6 +1009,110 @@
 
   <div id="toastContainer"></div>
 
+  <!-- Executive Meeting Room Entry Popup Modal (z-index: 99990) -->
+  <div id="contactMeetingEntryModal" class="sp-meeting-entry-backdrop hidden" style="position:fixed;inset:0;width:100vw;height:100dvh;z-index:99990;background:rgba(6,10,20,0.85);backdrop-filter:blur(12px);padding:16px;" role="dialog" aria-modal="true" aria-labelledby="entryModalTitle">
+    <div class="sp-meeting-entry-card" style="width:100%;max-width:460px;border-radius:24px;padding:28px;background:#0b1120;border:1px solid rgba(245,158,11,0.42);">
+      <div class="flex items-start justify-between gap-3 pb-4 border-b border-slate-800">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/35 flex items-center justify-center text-amber-400 shrink-0">
+            <i class="fa-solid fa-video text-sm"></i>
+          </div>
+          <div>
+            <div class="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-amber-400">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span>Encrypted Browser Suite</span>
+            </div>
+            <h3 id="entryModalTitle" class="text-base sm:text-lg font-extrabold text-white font-heading">Executive Meeting Room</h3>
+          </div>
+        </div>
+        <button
+          type="button"
+          id="closeMeetingEntryModalBtn"
+          aria-label="Close meeting entry popup"
+          class="w-8 h-8 rounded-full bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+        >
+          <i class="fa-solid fa-xmark text-sm"></i>
+        </button>
+      </div>
+
+      <div class="space-y-4 pt-4">
+        <!-- Auto-Validated Invite Status Banner -->
+        <div id="contactInviteValidatedBox" class="hidden sp-invite-verified-banner space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">
+              <i class="fa-solid fa-circle-check text-emerald-400"></i>
+              <span>Invite Verified</span>
+            </span>
+            <span id="contactValidatedCategory" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">VIP Client</span>
+          </div>
+          <h4 id="contactValidatedTitle" class="text-sm font-bold text-white truncate">Executive Consultation</h4>
+          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900 border border-emerald-500/35 text-[11px] font-mono text-emerald-300">
+            <i class="fa-regular fa-clock text-amber-400"></i>
+            <span>Valid for:</span>
+            <strong id="contactValidatedCountdown">--:--</strong>
+          </div>
+        </div>
+
+        <!-- Validation / Expiry Error Banner -->
+        <div id="contactMeetingErrorBox" class="hidden sp-invite-error-banner space-y-2.5">
+          <div class="flex items-start gap-2 text-xs text-rose-200 leading-relaxed">
+            <i class="fa-solid fa-circle-exclamation text-rose-400 mt-0.5 shrink-0"></i>
+            <span id="contactMeetingErrorText">This meeting code or link has expired. Please request a new invite from Star Plus Travel.</span>
+          </div>
+          <a
+            href="https://wa.me/971527582293?text=Hi%20Star%20Plus%20Travel%2C%20could%20you%20please%20send%20me%20a%20new%20Executive%20Meeting%20Room%20invite%3F"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="px-3.5 py-2 rounded-xl bg-[#25D366]/20 hover:bg-[#25D366]/30 border border-[#25D366]/40 text-[#25D366] text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+          >
+            <i class="fa-brands fa-whatsapp"></i>
+            <span>Request New Invite</span>
+          </a>
+        </div>
+
+        <!-- Join Meeting Form -->
+        <form id="contactJoinMeetingForm" class="space-y-3.5" novalidate>
+          <div>
+            <label for="contactMeetingCodeInput" class="block text-[11px] font-bold uppercase tracking-wider text-amber-300 mb-1.5">
+              Meeting Code or Invite Token *
+            </label>
+            <input
+              type="text"
+              id="contactMeetingCodeInput"
+              placeholder="Enter 6-digit code or invite token"
+              autocomplete="off"
+              required
+              class="sp-exec-meeting-input text-xs sm:text-sm font-mono"
+            />
+          </div>
+
+          <div>
+            <label for="contactGuestNameInput" class="block text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+              Your Name (Optional)
+            </label>
+            <input
+              type="text"
+              id="contactGuestNameInput"
+              placeholder="e.g., David Miller"
+              maxlength="50"
+              autocomplete="name"
+              class="sp-exec-meeting-input text-xs sm:text-sm"
+            />
+          </div>
+
+          <button
+            type="submit"
+            id="contactJoinMeetingBtn"
+            class="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-extrabold text-xs uppercase tracking-wider shadow-lg shadow-amber-500/25 transition-all hover:scale-[1.01] active:scale-95 flex items-center justify-center gap-2 cursor-pointer mt-1"
+          >
+            <i class="fa-solid fa-right-to-bracket"></i>
+            <span>Join Meeting Room</span>
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <!-- Executive Meeting Room Live Video Modal (Contact Page) -->
   <div id="contactMeetingModal" class="sp-jitsi-modal-backdrop hidden" style="position:fixed;inset:0;width:100vw;height:100dvh;z-index:99999;background:rgba(6,10,20,0.94);backdrop-filter:blur(12px);padding:16px;" role="dialog" aria-modal="true" aria-labelledby="contactModalRoomTitle">
     <div class="sp-jitsi-modal-card" style="width:100%;max-width:1120px;height:85dvh;min-height:540px;background:#0b1120;display:flex;flex-direction:column;overflow:hidden;">
@@ -1137,7 +1166,7 @@
   <script src="js/i18n.js"></script>
   <script src="js/pricing.js?v=1.0.0"></script>
   <script src="js/app.js?v=5.7.0"></script>
-  <script src="js/meeting-room.js?v=1.1.1"></script>
+  <script src="js/meeting-room.js?v=1.1.2"></script>
   <script>
     (function initContactExecutiveMeetingRoom() {
       const MR = window.StarplusMeetingRoom;
@@ -1146,6 +1175,10 @@
       let activeGuestSession = null;
       let previewValidatedRoom = null;
       let previewTimerId = null;
+
+      const openEntryBtn = document.getElementById('openMeetingEntryModalBtn');
+      const entryModal = document.getElementById('contactMeetingEntryModal');
+      const closeEntryBtn = document.getElementById('closeMeetingEntryModalBtn');
 
       const form = document.getElementById('contactJoinMeetingForm');
       const codeInput = document.getElementById('contactMeetingCodeInput');
@@ -1163,6 +1196,49 @@
       const modalCat = document.getElementById('contactModalRoomCategory');
       const modalCd = document.getElementById('contactModalCountdown');
       const modalCloseBtn = document.getElementById('contactModalCloseBtn');
+
+      function openEntryModal(focusCode) {
+        if (!entryModal) return;
+        entryModal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+        document.documentElement.style.overflow = 'hidden';
+        setFloatingWidgetsHidden(true);
+        if (focusCode && codeInput) {
+          setTimeout(() => codeInput.focus(), 100);
+        }
+      }
+
+      function closeEntryModal() {
+        if (!entryModal) return;
+        entryModal.classList.add('hidden');
+        if (!modal || modal.classList.contains('hidden')) {
+          document.body.style.overflow = '';
+          document.documentElement.style.overflow = '';
+          setFloatingWidgetsHidden(false);
+        }
+      }
+
+      if (openEntryBtn) {
+        openEntryBtn.addEventListener('click', () => {
+          openEntryModal(!codeInput || !codeInput.value.trim());
+        });
+      }
+
+      if (closeEntryBtn) {
+        closeEntryBtn.addEventListener('click', closeEntryModal);
+      }
+
+      if (entryModal) {
+        entryModal.addEventListener('click', (e) => {
+          if (e.target === entryModal) closeEntryModal();
+        });
+      }
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && entryModal && !entryModal.classList.contains('hidden') && (!modal || modal.classList.contains('hidden'))) {
+          closeEntryModal();
+        }
+      });
 
       function hideError() {
         if (errBox) errBox.classList.add('hidden');
@@ -1243,9 +1319,7 @@
             onExpired: () => {
               activeGuestSession = null;
               modal.classList.add('hidden');
-              document.body.style.overflow = '';
-              document.documentElement.style.overflow = '';
-              setFloatingWidgetsHidden(false);
+              openEntryModal(false);
               showError(MR.EXPIRED_MESSAGE);
             }
           });
@@ -1254,19 +1328,17 @@
         }
       }
 
-      // Check URL ?invite=<token> on load
+      // Check URL ?invite=<token> or ?code=<code> on load -> auto-open entry popup modal ready for 1-click entry
       try {
         const params = new URLSearchParams(window.location.search);
-        const inviteParam = params.get('invite');
+        const inviteParam = params.get('invite') || params.get('code');
         if (inviteParam && codeInput) {
           codeInput.value = inviteParam;
           const res = MR.validateRoom(inviteParam);
-          const sectionEl = document.getElementById('executive-meeting-room');
-          if (sectionEl) {
-            setTimeout(() => sectionEl.scrollIntoView({ behavior: 'smooth', block: 'center' }), 180);
-          }
+          openEntryModal(false);
           if (res.valid) {
             showValidatedBanner(res);
+            if (nameInput) setTimeout(() => nameInput.focus(), 140);
           } else {
             showError(res.reason);
           }
@@ -1301,6 +1373,7 @@
             return;
           }
           showValidatedBanner(check);
+          if (entryModal) entryModal.classList.add('hidden');
           launchGuestMeeting(check);
         });
       }

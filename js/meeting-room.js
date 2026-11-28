@@ -337,12 +337,12 @@
 
     let trimmed = rawInput.trim();
 
-    // Extract ?invite= parameter if user pasted a full URL
-    if (trimmed.includes('invite=')) {
+    // Extract ?invite= or ?code= parameter if user pasted a full URL
+    if (trimmed.includes('invite=') || trimmed.includes('code=')) {
       try {
         const qIndex = trimmed.indexOf('?');
         const params = new URLSearchParams(qIndex !== -1 ? trimmed.slice(qIndex) : trimmed);
-        const extracted = params.get('invite');
+        const extracted = params.get('invite') || params.get('code');
         if (extracted) trimmed = extracted.trim();
       } catch (_) {}
     }
