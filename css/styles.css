@@ -5921,3 +5921,139 @@ html.light .currency-item .currency-symbol {
 .currency-item:hover .currency-symbol {
   color: #fbbf24;
 }
+
+/* ==========================================================================
+   Elfsight Google Reviews Widget — Automatic Light / Dark Mode Adaptation
+   Dark mode remains untouched when html.dark or OS dark mode is active.
+   ========================================================================== */
+html.light #testimonials {
+  background-color: var(--theme-bg-base, #f8fafc) !important;
+}
+
+html.light #testimonials h2 {
+  color: #111827 !important;
+}
+
+html.light #testimonials .bg-slate-800\/80 {
+  background-color: #ffffff !important;
+  border-color: rgba(245, 158, 11, 0.35) !important;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+}
+
+html.light #testimonials .text-slate-300 {
+  color: #334155 !important;
+}
+
+/* Elfsight Widget — Explicit Light Mode (html.light) */
+html.light .elfsight-app-31d46668-f893-4337-b91b-c969546fc648 [class*="WidgetTitle"],
+html.light .elfsight-app-31d46668-f893-4337-b91b-c969546fc648 [class*="WidgetTitle"] * {
+  color: #111827 !important;
+}
+
+html.light .elfsight-app-31d46668-f893-4337-b91b-c969546fc648 [class*="ReviewBackground__Container"],
+html.light .elfsight-app-31d46668-f893-4337-b91b-c969546fc648 [class*="CardLayout__Container"] {
+  background-color: #ffffff !important;
+  background: #ffffff !important;
+  border: 1px solid rgba(0, 0, 0, 0.08) !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06) !important;
+}
+
+html.light .elfsight-app-31d46668-f893-4337-b91b-c969546fc648 [class*="AuthorName__Container"],
+html.light .elfsight-app-31d46668-f893-4337-b91b-c969546fc648 [class*="AuthorName__Container"] * {
+  color: #111827 !important;
+}
+
+html.light .elfsight-app-31d46668-f893-4337-b91b-c969546fc648 [class*="ReviewText__Container"],
+html.light .elfsight-app-31d46668-f893-4337-b91b-c969546fc648 [class*="ReviewText__Container"] * {
+  color: #1f2937 !important;
+}
+
+html.light .elfsight-app-31d46668-f893-4337-b91b-c969546fc648 [class*="ReviewPostedOn__Container"],
+html.light .elfsight-app-31d46668-f893-4337-b91b-c969546fc648 [class*="ReviewPostedOn__Container"] * {
+  color: #6b7280 !important;
+}
+
+html.light .elfsight-app-31d46668-f893-4337-b91b-c969546fc648 [class*="ArrowControl"] {
+  background-color: #ffffff !important;
+  border: 1px solid rgba(0, 0, 0, 0.1) !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08) !important;
+  color: #111827 !important;
+}
+
+html.light .elfsight-app-31d46668-f893-4337-b91b-c969546fc648 [class*="ArrowControl"] svg,
+html.light .elfsight-app-31d46668-f893-4337-b91b-c969546fc648 [class*="ArrowControl"] path {
+  fill: #111827 !important;
+  color: #111827 !important;
+}
+
+html.light .elfsight-app-31d46668-f893-4337-b91b-c969546fc648 [class*="ArrowControl"]:hover {
+  background-color: #f8fafc !important;
+  border-color: rgba(245, 158, 11, 0.45) !important;
+}
+
+/* Automatic OS System Light Preference (when dark mode is not explicitly active) */
+@media (prefers-color-scheme: light) {
+  :root:not(.dark) #testimonials {
+    background-color: var(--theme-bg-base, #f8fafc) !important;
+  }
+
+  :root:not(.dark) #testimonials h2 {
+    color: #111827 !important;
+  }
+
+  :root:not(.dark) #testimonials .bg-slate-800\/80 {
+    background-color: #ffffff !important;
+    border-color: rgba(245, 158, 11, 0.35) !important;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+  }
+
+  :root:not(.dark) #testimonials .text-slate-300 {
+    color: #334155 !important;
+  }
+
+  :root:not(.dark) .elfsight-app-31d46668-f893-4337-b91b-c969546fc648 [class*="WidgetTitle"],
+  :root:not(.dark) .elfsight-app-31d46668-f893-4337-b91b-c969546fc648 [class*="WidgetTitle"] * {
+    color: #111827 !important;
+  }
+
+  :root:not(.dark) .elfsight-app-31d46668-f893-4337-b91b-c969546fc648 [class*="ReviewBackground__Container"],
+  :root:not(.dark) .elfsight-app-31d46668-f893-4337-b91b-c969546fc648 [class*="CardLayout__Container"] {
+    background-color: #ffffff !important;
+    background: #ffffff !important;
+    border: 1px solid rgba(0, 0, 0, 0.08) !important;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06) !important;
+  }
+
+  :root:not(.dark) .elfsight-app-31d46668-f893-4337-b91b-c969546fc648 [class*="AuthorName__Container"],
+  :root:not(.dark) .elfsight-app-31d46668-f893-4337-b91b-c969546fc648 [class*="AuthorName__Container"] * {
+    color: #111827 !important;
+  }
+
+  :root:not(.dark) .elfsight-app-31d46668-f893-4337-b91b-c969546fc648 [class*="ReviewText__Container"],
+  :root:not(.dark) .elfsight-app-31d46668-f893-4337-b91b-c969546fc648 [class*="ReviewText__Container"] * {
+    color: #1f2937 !important;
+  }
+
+  :root:not(.dark) .elfsight-app-31d46668-f893-4337-b91b-c969546fc648 [class*="ReviewPostedOn__Container"],
+  :root:not(.dark) .elfsight-app-31d46668-f893-4337-b91b-c969546fc648 [class*="ReviewPostedOn__Container"] * {
+    color: #6b7280 !important;
+  }
+
+  :root:not(.dark) .elfsight-app-31d46668-f893-4337-b91b-c969546fc648 [class*="ArrowControl"] {
+    background-color: #ffffff !important;
+    border: 1px solid rgba(0, 0, 0, 0.1) !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08) !important;
+    color: #111827 !important;
+  }
+
+  :root:not(.dark) .elfsight-app-31d46668-f893-4337-b91b-c969546fc648 [class*="ArrowControl"] svg,
+  :root:not(.dark) .elfsight-app-31d46668-f893-4337-b91b-c969546fc648 [class*="ArrowControl"] path {
+    fill: #111827 !important;
+    color: #111827 !important;
+  }
+
+  :root:not(.dark) .elfsight-app-31d46668-f893-4337-b91b-c969546fc648 [class*="ArrowControl"]:hover {
+    background-color: #f8fafc !important;
+    border-color: rgba(245, 158, 11, 0.45) !important;
+  }
+}
