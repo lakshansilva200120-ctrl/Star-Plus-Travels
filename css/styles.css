@@ -6022,3 +6022,20 @@ html.dark .google-reviews-showcase {
     border-radius: 18px;
   }
 }
+
+/* Tight inner overflow clip wrapper for Elfsight Google Reviews bottom spacing */
+.elfsight-crop-wrapper {
+  overflow: hidden;
+  position: relative;
+  padding-bottom: 0;
+}
+
+.elfsight-crop-wrapper .elfsight-app-31d46668-f893-4337-b91b-c969546fc648 {
+  margin-bottom: -48px;
+}
+
+@media (max-width: 640px) {
+  .elfsight-crop-wrapper .elfsight-app-31d46668-f893-4337-b91b-c969546fc648 {
+    margin-bottom: -42px;
+  }
+}
