@@ -32,7 +32,7 @@
   <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@19.5.6/build/js/intlTelInput.min.js"></script>
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="css/styles.css?v=5.7.0">
+  <link rel="stylesheet" href="css/styles.css?v=6.0.0">
 
     <!-- Immediate Theme Initialization Script (Strict OS Auto-Sync with Preference Memory) -->
   <script>
@@ -1243,7 +1243,7 @@
   <script src="js/pricing.js?v=1.0.0"></script>
   <script src="js/app.js?v=5.7.0"></script>
   <script src="js/concierge-brain.js?v=1.1.0"></script>
-  <script src="js/assistant.js?v=1.1.0"></script>
+  <script src="js/assistant.js?v=1.2.0"></script>
   <script src="js/seasonal-theme.js?v=5.3.0"></script>
   
   <script>
@@ -1282,7 +1282,7 @@
       if (deptElem) deptElem.textContent = dept;
       
       const locElem = document.getElementById('modalJobLocation');
-      if (locElem) locElem.textContent = isSi ? `ස්ථානය: ${location}` : `Location: ${location}`;
+      if (locElem) locElem.textContent = isSi ? `à·ƒà·Šà¶®à·à¶±à¶º: ${location}` : `Location: ${location}`;
 
       const posInput = document.getElementById('applicantPosition');
       if (posInput) posInput.value = title;
@@ -1324,9 +1324,9 @@
       const activeLang = document.documentElement.lang || (typeof getPreferredLanguage === 'function' ? getPreferredLanguage() : (localStorage.getItem('site_lang') || 'en'));
       const isSi = (activeLang === 'si');
       if (branch === 'uae') {
-        emailElem.textContent = isSi ? 'යොමු වන විද්‍යුත් ලිපිනය: info@starplustraveluae.com (එ.අ.එ. කාර්යාලය)' : 'Routing to: info@starplustraveluae.com (UAE Desk)';
+        emailElem.textContent = isSi ? 'à¶ºà·œà¶¸à·” à·€à¶± à·€à·’à¶¯à·Šâ€à¶ºà·”à¶­à·Š à¶½à·’à¶´à·’à¶±à¶º: info@starplustraveluae.com (à¶‘.à¶….à¶‘. à¶šà·à¶»à·Šà¶ºà·à¶½à¶º)' : 'Routing to: info@starplustraveluae.com (UAE Desk)';
       } else {
-        emailElem.textContent = isSi ? 'යොමු වන විද්‍යුත් ලිපිනය: info@starplustravelsl.com (ශ්‍රී ලංකා කාර්යාලය)' : 'Routing to: info@starplustravelsl.com (Sri Lanka Desk)';
+        emailElem.textContent = isSi ? 'à¶ºà·œà¶¸à·” à·€à¶± à·€à·’à¶¯à·Šâ€à¶ºà·”à¶­à·Š à¶½à·’à¶´à·’à¶±à¶º: info@starplustravelsl.com (à·à·Šâ€à¶»à·“ à¶½à¶‚à¶šà· à¶šà·à¶»à·Šà¶ºà·à¶½à¶º)' : 'Routing to: info@starplustravelsl.com (Sri Lanka Desk)';
       }
     }
 

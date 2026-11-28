@@ -5320,36 +5320,87 @@ html.light .dwell-subtext {
   }
 }
 
-/* 1. Launcher Button Positioning (Above Floating WhatsApp Widget - Clean Circular Button) */
+/* 1. Launcher Button Positioning (Above Floating WhatsApp Widget - Custom Dinu Avatar) */
+@keyframes dinu-pulse-ring {
+  0% {
+    transform: scale(0.96);
+    opacity: 0.75;
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.55), 0 0 18px rgba(245, 158, 11, 0.35);
+  }
+  70% {
+    transform: scale(1.18);
+    opacity: 0;
+    box-shadow: 0 0 0 12px rgba(245, 158, 11, 0), 0 0 28px rgba(245, 158, 11, 0);
+  }
+  100% {
+    transform: scale(1.18);
+    opacity: 0;
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0);
+  }
+}
+
 .starplus-assistant-launcher {
-  width: 52px !important;
-  height: 52px !important;
-  border-radius: 9999px !important; /* or rounded-full */
+  width: 58px !important;
+  height: 58px !important;
+  border-radius: 9999px !important;
   padding: 0 !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
   position: fixed !important;
   right: 20px !important;
-  bottom: 88px !important; /* Exactly 12px gap above WhatsApp widget (24px + 52px + 12px = 88px) */
-  background: #080e1a !important;
-  border: 1.5px solid rgba(245, 158, 11, 0.45) !important;
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.6), 0 0 15px rgba(245, 158, 11, 0.25) !important;
+  bottom: 88px !important; /* Clean spacing directly above WhatsApp widget */
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
   cursor: pointer !important;
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease !important;
+  transition: all 0.3s ease !important;
   z-index: 9999 !important;
   user-select: none !important;
   text-decoration: none !important;
 }
 
+@media (max-width: 640px) {
+  .starplus-assistant-launcher {
+    width: 56px !important;
+    height: 56px !important;
+  }
+}
+
+.dinu-launcher-pulse-ring {
+  position: absolute;
+  inset: 1px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(245, 158, 11, 0.65);
+  pointer-events: none;
+  z-index: 0;
+  animation: dinu-pulse-ring 2.8s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+}
+
+.dinu-avatar-img {
+  position: relative;
+  z-index: 1;
+  width: 100% !important;
+  height: 100% !important;
+  aspect-ratio: 1 / 1;
+  object-fit: cover !important;
+  border-radius: 50% !important;
+  display: block !important;
+  pointer-events: none;
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.55));
+  transition: filter 0.3s ease !important;
+}
+
 .starplus-assistant-launcher:hover {
-  transform: scale(1.08) !important;
-  border-color: rgba(245, 158, 11, 0.8) !important;
-  box-shadow: 0 14px 30px -5px rgba(0, 0, 0, 0.75), 0 0 22px rgba(245, 158, 11, 0.4) !important;
+  transform: translateY(-4px) scale(1.05) !important;
+}
+
+.starplus-assistant-launcher:hover .dinu-avatar-img {
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.7)) drop-shadow(0 0 14px rgba(245, 158, 11, 0.5));
 }
 
 .starplus-assistant-launcher:active {
-  transform: scale(0.96) !important;
+  transform: translateY(-1px) scale(0.97) !important;
 }
 
 /* Tooltip on hover */
@@ -5360,7 +5411,7 @@ html.light .dwell-subtext {
   top: 50%;
   transform: translateY(-50%) translateX(6px);
   background: rgba(8, 14, 26, 0.95);
-  border: 1px solid rgba(245, 158, 11, 0.4);
+  border: 1px solid rgba(245, 158, 11, 0.45);
   color: #fbbf24;
   font-size: 0.75rem;
   font-weight: 700;
@@ -5373,6 +5424,7 @@ html.light .dwell-subtext {
   visibility: hidden;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
   transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s;
+  z-index: 4;
 }
 
 .starplus-assistant-launcher:hover::after {
@@ -5381,7 +5433,7 @@ html.light .dwell-subtext {
   transform: translateY(-50%) translateX(0);
 }
 
-/* Center Glowing Orb Icon inside (32px x 32px, 50% border radius) */
+/* Legacy fallback orb (if ever referenced elsewhere) */
 .tamm-launcher-orb {
   position: relative;
   display: flex;
@@ -5390,34 +5442,23 @@ html.light .dwell-subtext {
   width: 32px !important;
   height: 32px !important;
   border-radius: 50% !important;
-  background: radial-gradient(circle at 35% 35%, #67e8f9 0%, #06b6d4 30%, #f59e0b 70%, #d97706 100%);
-  animation: tamm-orb-pulse 2.8s infinite ease-in-out;
+  background: url('/assets/images/dinu-ai-avatar.png') center / cover no-repeat;
   flex-shrink: 0;
 }
 
-.tamm-launcher-orb::before {
-  content: '';
-  position: absolute;
-  inset: -2px;
-  border-radius: 50%;
-  background: conic-gradient(from 0deg, rgba(6, 182, 212, 0.8), rgba(245, 158, 11, 0.8), rgba(6, 182, 212, 0.8));
-  filter: blur(3px);
-  opacity: 0.6;
-  z-index: -1;
-  animation: tamm-halo-spin 6s linear infinite;
-}
-
-/* Position green online dot in top-right corner */
+/* Position green online dot naturally on top-right of Dinu's gold frame */
 .tamm-online-dot {
   position: absolute;
   top: 3px;
   right: 3px;
-  width: 10px;
-  height: 10px;
-  background: #10b981;
-  border: 2px solid #080e1a;
+  width: 13px;
+  height: 13px;
+  background: #22c55e;
+  border: 2px solid #0b1428;
+  box-shadow: 0 0 0 1.5px #d4af37, 0 0 8px rgba(34, 197, 94, 0.7);
   border-radius: 50%;
-  box-shadow: 0 0 6px rgba(16, 185, 129, 0.6);
+  z-index: 3;
+  pointer-events: none;
 }
 
 /* ==========================================================================
@@ -5554,25 +5595,43 @@ html.light .starplus-assistant-panel {
 
 .tamm-hero-orb {
   position: relative;
-  width: 3.75rem;
-  height: 3.75rem;
+  width: 4.25rem;
+  height: 4.25rem;
   border-radius: 9999px;
-  background: radial-gradient(circle at 30% 30%, #a5f3fc 0%, #06b6d4 28%, #f59e0b 68%, #d97706 100%);
-  animation: tamm-orb-pulse 2.8s infinite ease-in-out;
-  box-shadow: 
-    0 0 0 8px rgba(6, 182, 212, 0.12),
-    0 0 35px rgba(245, 158, 11, 0.45);
+  background: transparent;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), 0 0 28px rgba(245, 158, 11, 0.28);
+}
+
+.dinu-hero-avatar-img {
+  width: 100% !important;
+  height: 100% !important;
+  aspect-ratio: 1 / 1;
+  object-fit: cover !important;
+  border-radius: 50% !important;
+  display: block;
+}
+
+.tamm-hero-online-dot {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 13px;
+  height: 13px;
+  background: #22c55e;
+  border: 2px solid #0b1428;
+  box-shadow: 0 0 0 1.5px #d4af37, 0 0 8px rgba(34, 197, 94, 0.7);
+  border-radius: 50%;
+  z-index: 2;
 }
 
 .tamm-hero-orb::before {
   content: '';
   position: absolute;
-  inset: -6px;
+  inset: -4px;
   border-radius: 9999px;
-  background: conic-gradient(from 0deg, rgba(6, 182, 212, 0.7), rgba(245, 158, 11, 0.7), rgba(6, 182, 212, 0.7));
-  filter: blur(8px);
-  opacity: 0.5;
-  animation: tamm-halo-spin 8s linear infinite;
+  background: radial-gradient(circle, rgba(245, 158, 11, 0.45) 0%, rgba(245, 158, 11, 0) 70%);
+  filter: blur(6px);
+  opacity: 0.7;
   z-index: -1;
 }
 

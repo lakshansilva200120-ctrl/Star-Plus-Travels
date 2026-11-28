@@ -356,8 +356,9 @@
     launcher.setAttribute('title', 'Ask Dinu');
     launcher.setAttribute('data-tooltip', t.launcherText);
     launcher.innerHTML = `
-      <div class="tamm-launcher-orb"></div>
-      <span class="tamm-online-dot"></span>
+      <span class="dinu-launcher-pulse-ring" aria-hidden="true"></span>
+      <img src="/assets/images/dinu-ai-avatar.png" alt="Ask Dinu — Star Plus Travel Assistant" class="dinu-avatar-img" width="58" height="58" loading="eager" decoding="async" />
+      <span class="tamm-online-dot" aria-hidden="true"></span>
     `;
 
     // 2. TAMM Luxury Architecture Drawer / Modal Panel
@@ -392,10 +393,13 @@
       <!-- Main Scroll Body: Hero, Cards & Chat Stream -->
       <div id="assistantBody" class="starplus-assistant-body">
         
-        <!-- Hero Section: Centered Glowing Orb Avatar & Large Typography -->
+        <!-- Hero Section: Centered Dinu Avatar & Large Typography -->
         <div id="assistantHero" class="text-center pt-1 select-none">
           <div class="tamm-hero-orb-wrap">
-            <div class="tamm-hero-orb"></div>
+            <div class="tamm-hero-orb">
+              <img src="/assets/images/dinu-ai-avatar.png" alt="Dinu — Travel Assistant" class="dinu-hero-avatar-img" width="68" height="68" decoding="async" />
+              <span class="tamm-hero-online-dot" aria-hidden="true"></span>
+            </div>
           </div>
           <h3 id="assistantGreetingTitle" class="concierge-hero-title text-xl sm:text-2xl font-bold tracking-tight mt-3">
             ${t.greetingTitle}
@@ -747,7 +751,7 @@
       const bubble = document.createElement('div');
       bubble.className = 'flex items-start gap-2.5 max-w-[95%]';
       bubble.innerHTML = `
-        <div class="tamm-launcher-orb w-7 h-7 flex-shrink-0 text-xs shadow-md"></div>
+        <img src="/assets/images/dinu-ai-avatar.png" alt="Dinu" class="w-8 h-8 rounded-full object-cover flex-shrink-0 shadow-md" width="32" height="32" decoding="async" />
         <div class="assistant-bot-bubble rounded-2xl rounded-tl-sm p-3.5 text-xs sm:text-sm shadow-lg leading-relaxed flex-1">
           <div class="space-y-2 assistant-markdown-text">${formatMarkdown(text)}</div>
           
