@@ -10948,3 +10948,12 @@ document.addEventListener('click', (e) => {
 })();
 
 // Starplus Assistant is loaded via js/assistant.js
+
+// Register safe Service Worker (/sw.js) that skips MP4/Range/206 responses and /api/* routes
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('/sw.js').then(function (reg) {
+      if (reg && typeof reg.update === 'function') reg.update().catch(function () {});
+    }).catch(function () {});
+  });
+}

@@ -799,53 +799,6 @@
     }
 
     /**
-     * Varied natural offline-only greeting fallback (used ONLY if /api/dinu-chat is unreachable)
-     */
-    offlineGreetingFallback(rawQuery, lang) {
-      const q = rawQuery.trim().toLowerCase().replace(/[!?.,]+$/g, '');
-      const isGreetingOrCheckIn = /^(hi|hello|hey|hiya|hola|salam|assalamualaikum|good\s*(morning|afternoon|evening|day)|ayubowan|ආයුබෝවන්|හෙලෝ|how are you|how's it going|how are u|how r u|thanks|thank you|thx|ස්තූතියි)(\s+(dinu|there|team|star\s*plus|today|so much))?$/i.test(q);
-      if (!isGreetingOrCheckIn) return null;
-
-      if (lang === 'si') {
-        const siVariants = [
-          `ආයුබෝවන්! මම Dinu. ඔබ හොඳින් සිටිනු ඇතැයි සිතමි! අද ඔබගේ සංචාරක සැලසුම් හෝ වීසා අවශ්‍යතා සඳහා මම කෙසේ සහය විය හැකිද?`,
-          `ආයුබෝවන්! Star Plus Travel වෙත සාදරයෙන් පිළිගනිමු. ඔබ සැලසුම් කරන නිවාඩු ගමන හෝ UAE වීසා විස්තර ගැන මගෙන් ඕනෑම දෙයක් අසන්න.`
-        ];
-        return {
-          text: siVariants[Math.floor(Math.random() * siVariants.length)],
-          actionLabel: null,
-          actionUrl: null,
-          isSmallTalk: true
-        };
-      }
-
-      if (/^(thanks|thank you|thx)/i.test(q)) {
-        const thankVariants = [
-          `You're so welcome! Happy to help anytime—just let me know if any other questions come up about your trip.`,
-          `My pleasure! Whenever you'd like to check dates, flights, or visa details, I'm right here.`
-        ];
-        return {
-          text: thankVariants[Math.floor(Math.random() * thankVariants.length)],
-          actionLabel: null,
-          actionUrl: null,
-          isSmallTalk: true
-        };
-      }
-
-      const enVariants = [
-        `Hi there! I hope you're doing well today. How may I assist you with your travel plans?`,
-        `Hello! Lovely to hear from you—how can I help with your upcoming trip or visa plans today?`,
-        `Hi! Hope you're having a great day so far. Are you planning a getaway, looking into a UAE visa, or arranging airport transfers?`
-      ];
-      return {
-        text: enVariants[Math.floor(Math.random() * enVariants.length)],
-        actionLabel: null,
-        actionUrl: null,
-        isSmallTalk: true
-      };
-    }
-
-    /**
      * Score every indexed website chunk against the user's parsed signals
      */
     rankChunks(signals, allChunks) {
@@ -1023,24 +976,14 @@
       this.chatHistory.push({ role: 'user', content: query });
       const lang = languageOverride || (this.isSinhala(query) ? 'si' : 'en');
 
-      // 1. Always call /api/dinu-chat first for every message (including greetings like "Hi Dinu")
+      // 1. Route 100% of user messages directly to /api/dinu-chat (Gemini -> Groq burst failover)
       const apiReply = await this.callServerlessDinuApi(query, priorHistory, lang);
       if (apiReply) {
         this.chatHistory.push({ role: 'assistant', content: apiReply.text });
         return apiReply;
       }
 
-      // 2. Offline / Network-Error Fallback Only
-      const offlineGreeting = this.offlineGreetingFallback(query, lang);
-      if (offlineGreeting) {
-        this.chatHistory.push({ role: 'assistant', content: offlineGreeting.text });
-        return {
-          ...offlineGreeting,
-          handoffTopic: query
-        };
-      }
-
-      // 2. Ensure full-website index is ready (instant from sessionStorage after first load)
+      // 2. Local Offline Fallback (only reached if /api/dinu-chat is unreachable or unconfigured)
       const crawled = await this.indexer.ensureIndexed();
       const allChunks = [...buildCoreKnowledgeChunks(), ...crawled];
 
@@ -1048,8 +991,7 @@
       const signals = extractQuerySignals(query);
       let matched = this.rankChunks(signals, allChunks);
 
-      // 4. Multi-turn follow-up context: if user asks "how much is it?" / "what's included?" / "how many days?"
-      // with no new subject tokens, answer using the previous turn's matched topic!
+      // 4. Multi-turn follow-up context
       if (matched.length === 0 && this.lastMatchedChunks.length > 0 && (signals.asksPrice || signals.asksDuration || signals.asksDocs || signals.asksCustomize || query.split(/\s+/).length <= 5)) {
         matched = this.lastMatchedChunks;
       }
@@ -1057,11 +999,12 @@
       if (matched.length > 0) {
         this.lastMatchedChunks = matched;
         const response = this.composeTailoredAnswer(query, signals, matched, lang);
+        response.provider = 'local-fallback';
         this.chatHistory.push({ role: 'assistant', content: response.text });
         return response;
       }
 
-      // 5. Smart Clarification Fallback (zero matching sections)
+      // 5. Smart Clarification Fallback (zero matching sections while offline)
       const fallbackText = lang === 'si'
         ? `ඔබට නිවැරදිම තොරතුරු ලබාදීමට මම කැමතියි! 😊 කරුණාකර ඔබ සොයන්නේ කුමන රටක සංචාරයක් හෝ වීසා සේවාවක් ගැනදැයි සඳහන් කරන්න, නැතහොත් පහත මාතෘකාවක් තෝරන්න:`
         : `I'd love to pull up the exact rates and details for you! 😊 Could you let me know which destination or service you have in mind, or pick a topic below?`;
@@ -1086,7 +1029,8 @@
         actionLabel: null,
         actionUrl: null,
         handoffTopic: query,
-        chips: fallbackChips
+        chips: fallbackChips,
+        provider: 'local-fallback'
       };
     }
   }

@@ -1,18 +1,16 @@
 /**
  * Star Plus Travel & Tourism LLC — Dinu Conversational AI Serverless Endpoint (/api/dinu-chat)
- * Architecture:
- *   1. Primary Brain: Google Gemini (gemini-2.5-flash -> gemini-2.5-flash-lite)
- *   2. Automatic Burst Failover: GroqCloud (llama-3.3-70b-versatile -> llama-3.1-8b-instant) on 429/503/timeout/error
- *   3. Local Site-Indexer Fallback Signal ({ fallback: true }) only if all cloud providers are unreachable
+ * Routes 100% of user messages (including casual greetings like "Hi Dinu", "Hello", "How are you?")
+ * directly to Google Gemini (gemini-2.5-flash -> gemini-3.5-flash-lite) with automatic burst failover
+ * to Groq (llama-3.3-70b-versatile) on HTTP 429/503 or timeout.
  *
- * Every user message—including casual greetings like "Hi Dinu", "Hello", or "How are you?"—is routed
- * directly through Gemini/Groq at temperature 0.75 for warm, natural, unscripted human conversation.
+ * Always includes `provider`: "gemini" | "groq" | "local-fallback" in JSON responses for DevTools verification.
  */
 
-const GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+const GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-3.5-flash-lite'];
 const GROQ_MODELS = ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant'];
-const GEMINI_TIMEOUT_MS = 7500;
-const GROQ_TIMEOUT_MS = 7500;
+const GEMINI_TIMEOUT_MS = 8000;
+const GROQ_TIMEOUT_MS = 8000;
 
 const BASELINE_RATES = {
   visas: {
@@ -86,16 +84,16 @@ function mergeLiveRates(livePricing) {
 
 function buildDinuSystemPrompt(rates, activeCurrency) {
   const currNote = activeCurrency && activeCurrency !== 'AED'
-    ? `The visitor's selected website currency is ${activeCurrency}; state official AED rates clearly (and you may mention approximate conversion if helpful).`
+    ? `The visitor's selected website currency is ${activeCurrency}; state official AED rates clearly (and mention approximate conversion if helpful).`
     : `Quote official rates clearly in AED.`;
 
-  return `You are Dinu, a warm, friendly, and attentive human travel concierge at Star Plus Travel & Tourism in Dubai. Speak naturally like a real person—not a scripted bot. When someone greets you (e.g., 'Hi Dinu'), greet them back warmly and naturally (e.g., 'Hi there! I hope you're doing well today. How may I assist you with your travel plans?'), varying your phrasing naturally. Keep responses conversational, helpful, and grounded in Star Plus Travel & Tourism's actual packages, UAE visas, airport transfers, and Tabby installments.
+  return `You are Dinu, a warm, genuine human travel concierge for Star Plus Travel & Tourism in Dubai. Speak naturally like a real person—never repeat robotic templates. When someone greets you (like 'Hi Dinu'), greet them back warmly and naturally (for example, 'Hi there! I hope you're doing well today. How may I assist you with your travel plans?'), varying your phrasing naturally in every conversation. Keep replies helpful, concise, and grounded in Star Plus Travel & Tourism's actual tours, UAE visas, airport transfers, and Tabby 0% installments.
 
-CONVERSATION STYLE & GUIDELINES:
-- Keep your replies natural, warm, and easy to read (typically 1 to 3 short paragraphs; use "• " bullet points only when comparing multiple packages, requirements, or prices).
-- Never sound robotic, stiff, or repetitive. Vary your openings and transitions naturally from turn to turn, and pay attention to recent chat messages so follow-up questions feel effortless.
+CONVERSATION GUIDELINES:
+- Keep responses warm, human, and concise (1 to 3 short paragraphs; use "• " bullets only when listing multiple packages, requirements, or rates).
+- Remember recent conversation turns so follow-up questions feel natural and unscripted.
 - Use ONLY verified Star Plus Travel & Tourism facts below—never invent unverified hotels, policies, or prices.
-- When a traveler is ready to book, apply for a visa, or customize dates, warmly invite them to connect with our team on WhatsApp (+971 52 758 2293).
+- When a visitor wants to book, apply for a visa, or customize travel dates, warmly invite them to message our specialist desk on WhatsApp (+971 52 758 2293).
 - Reply in the same language the visitor writes in (English or Sinhala සිංහල).
 - ${currNote}
 
@@ -139,21 +137,13 @@ VERIFIED STAR PLUS TRAVEL & TOURISM KNOWLEDGE (LIVE RATES):
 }
 
 /**
- * Infer contextual CTA link only when a specific travel/service topic is discussed;
- * keep casual greetings & small talk clean without clunky buttons.
+ * Attach contextual page CTA link only when a specific service/destination topic is discussed
  */
 function inferRelevantAction(userMessage, botReply) {
-  const userTrimmed = String(userMessage || '').trim();
-  const userLower = userTrimmed.toLowerCase().replace(/[!?.,]+$/g, '');
+  const userLower = String(userMessage || '').trim().toLowerCase();
   const combined = `${userLower} ${String(botReply || '').toLowerCase()}`;
 
-  // Casual greetings, check-ins, thanks, or farewells -> keep bubble clean and natural
-  const isCasualSmallTalk = /^(hi|hello|hey|hiya|hola|salam|assalamualaikum|good\s*(morning|afternoon|evening|day)|ayubowan|ආයුබෝවන්|හෙලෝ|how are you|how's it going|how are u|how r u|what's up|thanks|thank you|thx|ty|appreciate it|bye|goodbye|see you|good night|ස්තූතියි)(\s+(dinu|there|team|star\s*plus|today|doing|so much|a lot))?$/i.test(userLower);
-  if (isCasualSmallTalk) {
-    return { actionLabel: null, actionUrl: null, isSmallTalk: true };
-  }
-
-  if (/\b(visa|30-day|60-day|30 day|60 day|oman|a2a|schengen|eta|e-visa|golden visa|extension|renewal)\b/.test(userLower) || (/\b(visa)\b/.test(combined) && !/\b(package|tour|resort)\b/.test(userLower))) {
+  if (/\b(visa|30-day|60-day|30 day|60 day|oman|a2a|schengen|eta|e-visa|golden visa|extension|renewal)\b/.test(userLower)) {
     return { actionLabel: 'Check UAE Visas', actionUrl: '/visa-services.html', isSmallTalk: false };
   }
   if (/\b(office|address|deira|twin towers|phone|landline|email|meeting room|where are you|location)\b/.test(userLower)) {
@@ -177,16 +167,13 @@ function inferRelevantAction(userMessage, botReply) {
   if (/\b(sigiriya|kandy|ella|nuwara|destination)\b/.test(userLower) && !/\b(package|price)\b/.test(userLower)) {
     return { actionLabel: 'Explore Destinations', actionUrl: '/destinations.html', isSmallTalk: false };
   }
-  if (/\b(package|tour|trip|holiday|vacation|sri lanka|dubai|baku|azerbaijan|georgia|maldives|bali|turkey|umrah|price|cost|rate)\b/.test(combined)) {
+  if (/\b(package|tour|sri lanka|dubai|baku|azerbaijan|georgia|maldives|bali|turkey|umrah|price|cost|rate)\b/.test(userLower) && /\b(aed|package|tour|visa)\b/.test(combined)) {
     return { actionLabel: 'Explore Holiday Packages', actionUrl: '/packages.html', isSmallTalk: false };
   }
 
   return { actionLabel: null, actionUrl: null, isSmallTalk: true };
 }
 
-/**
- * Fetch helper with strict AbortController timeout
- */
 async function fetchWithTimeout(url, options, timeoutMs) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -197,9 +184,6 @@ async function fetchWithTimeout(url, options, timeoutMs) {
   }
 }
 
-/**
- * Normalize recent conversation history turns cleanly
- */
 function sanitizeHistory(rawHistory) {
   if (!Array.isArray(rawHistory)) return [];
   return rawHistory
@@ -211,8 +195,27 @@ function sanitizeHistory(rawHistory) {
     }));
 }
 
+async function sendGeminiGenerateContent(endpoint, systemPrompt, contents, generationConfig) {
+  const res = await fetchWithTimeout(
+    endpoint,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        systemInstruction: {
+          parts: [{ text: systemPrompt }]
+        },
+        contents,
+        generationConfig
+      })
+    },
+    GEMINI_TIMEOUT_MS
+  );
+  return res;
+}
+
 /**
- * Primary Brain — Google Gemini (gemini-2.5-flash -> gemini-2.5-flash-lite)
+ * Primary Brain — Google Gemini (gemini-2.5-flash -> gemini-3.5-flash-lite)
  */
 async function callGeminiWaterfall(apiKey, systemPrompt, history, userMessage) {
   const contents = [];
@@ -235,34 +238,24 @@ async function callGeminiWaterfall(apiKey, systemPrompt, history, userMessage) {
   for (const model of GEMINI_MODELS) {
     try {
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const generationConfig = {
-        temperature: 0.75,
-        maxOutputTokens: 700,
-        topP: 0.95
-      };
-      // Disable thinking overhead on 2.5 Flash models so conversational replies return sub-second
-      if (model.startsWith('gemini-2.5-')) {
-        generationConfig.thinkingConfig = { thinkingBudget: 0 };
+
+      // Primary config with temperature: 0.8 (and zero thinking delay on 2.5 Flash)
+      const primaryConfig = model.startsWith('gemini-2.5-')
+        ? { temperature: 0.8, maxOutputTokens: 900, topP: 0.95, thinkingConfig: { thinkingBudget: 0 } }
+        : { temperature: 0.8, maxOutputTokens: 900 };
+
+      let res = await sendGeminiGenerateContent(endpoint, systemPrompt, contents, primaryConfig);
+
+      // If a newer model generation rejects deprecated config parameters with HTTP 400, retry cleanly
+      if (res.status === 400) {
+        const cleanFallbackConfig = model.startsWith('gemini-3.5-')
+          ? { thinkingConfig: { thinkingLevel: 'minimal' } }
+          : { temperature: 0.8, maxOutputTokens: 900 };
+        res = await sendGeminiGenerateContent(endpoint, systemPrompt, contents, cleanFallbackConfig);
       }
 
-      const res = await fetchWithTimeout(
-        endpoint,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            systemInstruction: {
-              parts: [{ text: systemPrompt }]
-            },
-            contents,
-            generationConfig
-          })
-        },
-        GEMINI_TIMEOUT_MS
-      );
-
       if (!res.ok) {
-        // Automatic failover on 429, 503, 4xx/5xx
+        // Automatic failover on 429, 503, 404, or 5xx
         continue;
       }
 
@@ -275,7 +268,7 @@ async function callGeminiWaterfall(apiKey, systemPrompt, history, userMessage) {
         .trim();
 
       if (text) {
-        return { text, provider: `gemini:${model}` };
+        return { text, provider: 'gemini', model };
       }
     } catch (_) {
       // Timeout or network error -> try secondary Gemini model, then Groq
@@ -286,7 +279,7 @@ async function callGeminiWaterfall(apiKey, systemPrompt, history, userMessage) {
 }
 
 /**
- * Burst Failover — GroqCloud (llama-3.3-70b-versatile -> llama-3.1-8b-instant)
+ * Automatic Burst Failover — GroqCloud (llama-3.3-70b-versatile -> llama-3.1-8b-instant)
  */
 async function callGroqWaterfall(apiKey, systemPrompt, history, userMessage) {
   const messages = [{ role: 'system', content: systemPrompt }];
@@ -316,8 +309,8 @@ async function callGroqWaterfall(apiKey, systemPrompt, history, userMessage) {
           body: JSON.stringify({
             model,
             messages,
-            temperature: 0.75,
-            max_tokens: 600,
+            temperature: 0.8,
+            max_tokens: 700,
             top_p: 0.95
           })
         },
@@ -331,7 +324,7 @@ async function callGroqWaterfall(apiKey, systemPrompt, history, userMessage) {
       const data = await res.json();
       const text = data?.choices?.[0]?.message?.content?.trim();
       if (text) {
-        return { text, provider: `groq:${model}` };
+        return { text, provider: 'groq', model };
       }
     } catch (_) {
       // Timeout or network error -> try secondary Groq model
@@ -353,7 +346,7 @@ export default async function handler(req, res) {
   }
 
   if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method Not Allowed', fallback: true });
+    return res.status(405).json({ error: 'Method Not Allowed', provider: 'local-fallback', fallback: true });
   }
 
   try {
@@ -364,24 +357,30 @@ export default async function handler(req, res) {
 
     const userMessage = String(body?.message || '').trim().slice(0, 600);
     if (!userMessage) {
-      return res.status(400).json({ error: 'Empty message', fallback: true });
+      return res.status(400).json({ error: 'Empty message', provider: 'local-fallback', fallback: true });
     }
 
     const history = sanitizeHistory(body?.history);
     const mergedRates = mergeLiveRates(body?.livePricing);
     const systemPrompt = buildDinuSystemPrompt(mergedRates, body?.activeCurrency);
 
-    const geminiKey = (process.env.GEMINI_API_KEY || '').trim();
+    const geminiKey = (
+      process.env.GEMINI_API_KEY ||
+      process.env.GOOGLE_API_KEY ||
+      process.env.GOOGLE_GENERATIVE_AI_API_KEY ||
+      ''
+    ).trim();
     const groqKey = (process.env.GROQ_API_KEY || '').trim();
 
-    // 1. Primary Brain: Google Gemini (gemini-2.5-flash)
+    // 1. Primary Brain: Google Gemini (gemini-2.5-flash -> gemini-3.5-flash-lite)
     if (geminiKey) {
       const geminiOut = await callGeminiWaterfall(geminiKey, systemPrompt, history, userMessage);
       if (geminiOut && geminiOut.text) {
         const cta = inferRelevantAction(userMessage, geminiOut.text);
         return res.status(200).json({
           success: true,
-          provider: geminiOut.provider,
+          provider: 'gemini',
+          model: geminiOut.model,
           reply: geminiOut.text,
           actionLabel: cta.actionLabel,
           actionUrl: cta.actionUrl,
@@ -397,7 +396,8 @@ export default async function handler(req, res) {
         const cta = inferRelevantAction(userMessage, groqOut.text);
         return res.status(200).json({
           success: true,
-          provider: groqOut.provider,
+          provider: 'groq',
+          model: groqOut.model,
           reply: groqOut.text,
           actionLabel: cta.actionLabel,
           actionUrl: cta.actionUrl,
@@ -407,9 +407,9 @@ export default async function handler(req, res) {
     }
 
     // 3. Offline / Unconfigured Fallback Signal
-    return res.status(200).json({ fallback: true });
+    return res.status(200).json({ provider: 'local-fallback', fallback: true });
   } catch (err) {
     console.error('[/api/dinu-chat] Unexpected error:', err);
-    return res.status(200).json({ fallback: true });
+    return res.status(200).json({ provider: 'local-fallback', fallback: true });
   }
 }

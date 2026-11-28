@@ -1887,18 +1887,19 @@
           autoplay
           muted
           playsinline
+          preload="auto"
           class="absolute inset-0 w-full h-full object-cover object-right pointer-events-none transition-opacity duration-1000"
           src="/assets/videos/holiday-promo-loop.mp4"
         ></video>
         
-        <!-- Video Layer B -->
+        <!-- Video Layer B (staggered preload & distinct query key prevents concurrent HTTP 206 range cache lock) -->
         <video
           id="promo-video-b"
-          autoplay
           muted
           playsinline
+          preload="metadata"
           class="absolute inset-0 w-full h-full object-cover object-right pointer-events-none transition-opacity duration-1000 opacity-0"
-          src="/assets/videos/holiday-promo-loop.mp4"
+          src="/assets/videos/holiday-promo-loop.mp4?layer=b"
         ></video>
       </div>
 
@@ -2876,8 +2877,8 @@
   <script src="js/pricing-sync.js?v=1.0.0"></script>
   <script src="js/pricing.js?v=1.0.0"></script>
   <script src="js/app.js?v=6.3.0"></script>
-  <script src="js/concierge-brain.js?v=2.2.0"></script>
-  <script src="js/assistant.js?v=2.2.0"></script>
+  <script src="js/concierge-brain.js?v=2.3.0"></script>
+  <script src="js/assistant.js?v=2.3.0"></script>
   <script src="js/seasonal-theme.js?v=5.3.0"></script>
 
   <script>
