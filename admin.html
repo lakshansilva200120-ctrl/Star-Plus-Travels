@@ -55,6 +55,41 @@
       border-color: rgba(245, 158, 11, 0.6);
       color: #f59e0b;
     }
+
+    /* Sleek Luxury Horizontal Tab Bar & Ultra-Slim Gold Scrollbar */
+    .admin-tabs-nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 8px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(212, 175, 55, 0.45) rgba(11, 17, 32, 0.4);
+    }
+    .admin-tabs-nav::-webkit-scrollbar {
+      height: 4px;
+    }
+    .admin-tabs-nav::-webkit-scrollbar-track {
+      background: rgba(11, 17, 32, 0.4);
+      border-radius: 9999px;
+    }
+    .admin-tabs-nav::-webkit-scrollbar-thumb {
+      background: rgba(212, 175, 55, 0.45);
+      border-radius: 9999px;
+      transition: background-color 0.2s ease;
+    }
+    .admin-tabs-nav::-webkit-scrollbar-thumb:hover {
+      background: rgba(212, 175, 55, 0.85);
+    }
+    .admin-tabs-nav [data-tab-target] {
+      padding: 8px 14px;
+      font-size: 0.875rem;
+      line-height: 1.25;
+      gap: 8px;
+      letter-spacing: 0.01em;
+      flex-shrink: 0;
+    }
     .admin-input {
       background: rgba(8, 14, 26, 0.85);
       border: 1px solid rgba(51, 65, 85, 0.8);
@@ -453,62 +488,62 @@
       </div>
 
       <!-- Navigation Tabs -->
-      <div class="flex items-center gap-2 border-b border-slate-800 pb-2 overflow-x-auto">
+      <div class="admin-tabs-nav flex items-center border-b border-slate-800/90 pb-2 overflow-x-auto">
         <button 
           type="button" 
           data-tab-target="tab-visas" 
           onclick="setActiveTab('tab-visas')"
-          class="px-4 py-2 rounded-full border border-amber-500/80 bg-amber-950/40 text-amber-400 font-semibold text-xs tracking-wider flex items-center gap-2 transition-all shadow-sm whitespace-nowrap cursor-pointer"
+          class="admin-tab-btn active rounded-full border border-amber-500/80 bg-amber-950/40 text-amber-400 font-semibold flex items-center transition-all shadow-sm whitespace-nowrap cursor-pointer"
         >
-          <i class="fa-solid fa-passport text-amber-400"></i>
+          <i class="fa-solid fa-passport text-amber-400 text-xs"></i>
           <span>Visa Services &amp; Pricing</span>
         </button>
         <button 
           type="button" 
           data-tab-target="tab-holidays" 
           onclick="setActiveTab('tab-holidays')"
-          class="px-4 py-2 rounded-full border border-transparent hover:border-slate-700 text-slate-400 hover:text-slate-200 font-medium text-xs tracking-wider flex items-center gap-2 transition-all whitespace-nowrap cursor-pointer"
+          class="admin-tab-btn rounded-full border border-transparent hover:border-slate-700 text-slate-400 hover:text-slate-200 font-medium flex items-center transition-all whitespace-nowrap cursor-pointer"
         >
-          <i class="fa-solid fa-map-location-dot"></i>
+          <i class="fa-solid fa-map-location-dot text-xs"></i>
           <span>Holiday Tour Packages</span>
         </button>
         <button 
           type="button" 
           data-tab-target="tab-ticketing" 
           onclick="setActiveTab('tab-ticketing')"
-          class="px-4 py-2 rounded-full border border-transparent hover:border-slate-700 text-slate-400 hover:text-slate-200 font-medium text-xs tracking-wider flex items-center gap-2 transition-all whitespace-nowrap cursor-pointer"
+          class="admin-tab-btn rounded-full border border-transparent hover:border-slate-700 text-slate-400 hover:text-slate-200 font-medium flex items-center transition-all whitespace-nowrap cursor-pointer"
         >
-          <i class="fa-solid fa-receipt"></i>
+          <i class="fa-solid fa-receipt text-xs"></i>
           <span>Service Charges &amp; Ticketing</span>
         </button>
         <button 
           type="button" 
           data-tab-target="tab-ocr" 
           onclick="setActiveTab('tab-ocr')"
-          class="px-4 py-2 rounded-full border border-transparent hover:border-slate-700 text-slate-400 hover:text-slate-200 font-medium text-xs tracking-wider flex items-center gap-2 transition-all whitespace-nowrap cursor-pointer"
+          class="admin-tab-btn rounded-full border border-transparent hover:border-slate-700 text-slate-400 hover:text-slate-200 font-medium flex items-center transition-all whitespace-nowrap cursor-pointer"
         >
-          <i class="fa-solid fa-file-invoice"></i>
+          <i class="fa-solid fa-file-invoice text-xs"></i>
           <span>Document OCR &amp; Extractor</span>
         </button>
         <button 
           type="button" 
           data-tab-target="tab-inquiries" 
           onclick="setActiveTab('tab-inquiries')"
-          class="px-4 py-2 rounded-full border border-transparent hover:border-slate-700 text-slate-400 hover:text-slate-200 font-medium text-xs tracking-wider flex items-center gap-2 transition-all whitespace-nowrap cursor-pointer"
+          class="admin-tab-btn rounded-full border border-transparent hover:border-slate-700 text-slate-400 hover:text-slate-200 font-medium flex items-center transition-all whitespace-nowrap cursor-pointer"
         >
-          <i class="fa-solid fa-user-clock text-amber-400"></i>
+          <i class="fa-solid fa-user-clock text-amber-400 text-xs"></i>
           <span>Recent Client Inquiries</span>
-          <span id="inquiriesCountBadge" class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 hidden">0</span>
+          <span id="inquiriesCountBadge" class="ml-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 hidden">0</span>
         </button>
         <button 
           type="button" 
           data-tab-target="tab-meetings" 
           onclick="setActiveTab('tab-meetings')"
-          class="px-4 py-2 rounded-full border border-transparent hover:border-slate-700 text-slate-400 hover:text-slate-200 font-medium text-xs tracking-wider flex items-center gap-2 transition-all whitespace-nowrap cursor-pointer"
+          class="admin-tab-btn rounded-full border border-transparent hover:border-slate-700 text-slate-400 hover:text-slate-200 font-medium flex items-center transition-all whitespace-nowrap cursor-pointer"
         >
-          <i class="fa-solid fa-video text-amber-400"></i>
+          <i class="fa-solid fa-video text-amber-400 text-xs"></i>
           <span>Executive Meeting Rooms</span>
-          <span id="activeMeetingsCountBadge" class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 hidden">0</span>
+          <span id="activeMeetingsCountBadge" class="ml-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 hidden">0</span>
         </button>
       </div>
 
@@ -1277,9 +1312,9 @@
         document.querySelectorAll('[data-tab-target]').forEach(btn => {
           const isActive = btn.getAttribute('data-tab-target') === targetTabId;
           if (isActive) {
-            btn.className = 'px-4 py-2 rounded-full border border-amber-500/80 bg-amber-950/40 text-amber-400 font-semibold text-xs tracking-wider flex items-center gap-2 transition-all shadow-sm cursor-pointer whitespace-nowrap';
+            btn.className = 'admin-tab-btn active rounded-full border border-amber-500/80 bg-amber-950/40 text-amber-400 font-semibold flex items-center transition-all shadow-sm cursor-pointer whitespace-nowrap';
           } else {
-            btn.className = 'px-4 py-2 rounded-full border border-transparent hover:border-slate-700 text-slate-400 hover:text-slate-200 font-medium text-xs tracking-wider flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap';
+            btn.className = 'admin-tab-btn rounded-full border border-transparent hover:border-slate-700 text-slate-400 hover:text-slate-200 font-medium flex items-center transition-all cursor-pointer whitespace-nowrap';
           }
         });
 
