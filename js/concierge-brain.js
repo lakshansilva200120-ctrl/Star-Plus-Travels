@@ -799,123 +799,50 @@
     }
 
     /**
-     * Detect natural greetings, small talk, gratitude, and identity questions
+     * Varied natural offline-only greeting fallback (used ONLY if /api/dinu-chat is unreachable)
      */
-    matchSmallTalk(rawQuery, lang) {
+    offlineGreetingFallback(rawQuery, lang) {
       const q = rawQuery.trim().toLowerCase().replace(/[!?.,]+$/g, '');
+      const isGreetingOrCheckIn = /^(hi|hello|hey|hiya|hola|salam|assalamualaikum|good\s*(morning|afternoon|evening|day)|ayubowan|ආයුබෝවන්|හෙලෝ|how are you|how's it going|how are u|how r u|thanks|thank you|thx|ස්තූතියි)(\s+(dinu|there|team|star\s*plus|today|so much))?$/i.test(q);
+      if (!isGreetingOrCheckIn) return null;
 
-      // 1. Pure Greetings ("hi", "hello", "hey dinu", "good morning", "assalamualaikum", "ayubowan")
-      const greetingRegex = /^(hi|hello|hey|hiya|hola|salam|assalamualaikum|good\s*(morning|afternoon|evening|day)|ayubowan|ආයුබෝවන්|හෙලෝ)(\s+(dinu|there|team|star\s*plus))?$/i;
-      if (greetingRegex.test(q)) {
-        if (lang === 'si') {
-          return {
-            text: `ආයුබෝවන්! 👋 Star Plus Travel වෙත සාදරයෙන් පිළිගනිමු. ඔබ අද සොයන්නේ නිවාඩු පැකේජයක්, UAE වීසා සහයක් හෝ ගුවන් තොටුපළ ප්‍රවාහන සේවාවක්ද?`,
-            actionLabel: null,
-            actionUrl: null,
-            isSmallTalk: true,
-            chips: [
-              { label: 'UAE සංචාරක වීසා', query: 'UAE වීසා අවශ්‍යතා සහ ගාස්තු මොනවාද?' },
-              { label: 'ශ්‍රී ලංකා සංචාර', query: 'ශ්‍රී ලංකා සංචාරක පැකේජ සහ මිල ගණන් කියන්න' },
-              { label: 'ගුවන් තොටුපළ ප්‍රවාහන', query: 'ගුවන් ප්‍රවේශපත්‍ර සහ ප්‍රවාහන පහසුකම් සපයනවාද?' }
-            ]
-          };
-        }
-        let salutation = 'Hi there! 👋';
-        if (q.includes('morning')) salutation = 'Good morning! ☀️';
-        else if (q.includes('afternoon')) salutation = 'Good afternoon! 👋';
-        else if (q.includes('evening')) salutation = 'Good evening! ✨';
-        else if (q.includes('salam') || q.includes('assalam')) salutation = 'Wa Alaikum Assalam! 👋';
-
+      if (lang === 'si') {
+        const siVariants = [
+          `ආයුබෝවන්! මම Dinu. ඔබ හොඳින් සිටිනු ඇතැයි සිතමි! අද ඔබගේ සංචාරක සැලසුම් හෝ වීසා අවශ්‍යතා සඳහා මම කෙසේ සහය විය හැකිද?`,
+          `ආයුබෝවන්! Star Plus Travel වෙත සාදරයෙන් පිළිගනිමු. ඔබ සැලසුම් කරන නිවාඩු ගමන හෝ UAE වීසා විස්තර ගැන මගෙන් ඕනෑම දෙයක් අසන්න.`
+        ];
         return {
-          text: `${salutation} Welcome to Star Plus Travel. Are you looking for a holiday package, UAE visa assistance, or airport transfers today?`,
-          actionLabel: null,
-          actionUrl: null,
-          isSmallTalk: true,
-          chips: [
-            { label: 'UAE Tourist Visas', query: 'What are the UAE Visa options and prices?' },
-            { label: 'Holiday Packages', query: 'What holiday packages and destinations do you offer?' },
-            { label: 'Airport Transfers', query: 'Do you arrange flights and airport transfers?' }
-          ]
-        };
-      }
-
-      // 2. "How are you?"
-      if (/^(how are you|how's it going|how are u|how r u)(\s+dinu)?$/i.test(q)) {
-        return {
-          text: `I'm doing wonderfully, thank you for asking! 😊 Ready to help you plan your next getaway or sort out a visa in minutes. Where are you thinking of traveling?`,
+          text: siVariants[Math.floor(Math.random() * siVariants.length)],
           actionLabel: null,
           actionUrl: null,
           isSmallTalk: true
         };
       }
 
-      // 3. Gratitude ("thanks", "thank you", "awesome", "perfect", "great")
-      if (/^(thanks|thank you|thank u|thx|ty|many thanks|appreciate it|awesome|great|perfect|nice|cool|ok thanks|okay thank you|ස්තූතියි)(\s+dinu|\s+so much|\s+a lot)?$/i.test(q)) {
-        if (lang === 'si') {
-          return {
-            text: `ඔබටත් බොහොම ස්තූතියි! 😊 තවත් පැකේජයක්, වීසා විස්තරයක් හෝ මිල ගණන් දැනගැනීමට අවශ්‍ය නම් ඕනෑම මොහොතක මගෙන් අසන්න.`,
-            actionLabel: null,
-            actionUrl: null,
-            isSmallTalk: true
-          };
-        }
+      if (/^(thanks|thank you|thx)/i.test(q)) {
+        const thankVariants = [
+          `You're so welcome! Happy to help anytime—just let me know if any other questions come up about your trip.`,
+          `My pleasure! Whenever you'd like to check dates, flights, or visa details, I'm right here.`
+        ];
         return {
-          text: `You're very welcome! 😊 Let me know if you'd like to check another destination, compare visa options, or lock in your travel dates on WhatsApp.`,
+          text: thankVariants[Math.floor(Math.random() * thankVariants.length)],
           actionLabel: null,
           actionUrl: null,
           isSmallTalk: true
         };
       }
 
-      // 4. Goodbye
-      if (/^(bye|goodbye|see you|see ya|good night|cya)$/i.test(q)) {
-        return {
-          text: `Safe travels! ✈️ Whenever you're ready to plan your next trip, I'm right here—or message our Dubai & Colombo team anytime on WhatsApp.`,
-          actionLabel: null,
-          actionUrl: null,
-          isSmallTalk: true
-        };
-      }
-
-      // 5. Identity ("Who are you?", "What is your name?", "Who am I speaking with?")
-      if (/\b(who are you|your name|who am i speaking|who am i talking|are you a bot|are you real|who is dinu)\b/i.test(q) || q === 'dinu' || /ඔබ කවුද|නම මොකක්ද/.test(q)) {
-        if (lang === 'si') {
-          return {
-            text: `ආයුබෝවන්! මම **Dinu** 😊 — Star Plus Travel & Tourism LLC හි ඔබගේ සංචාරක සහයකයා. අපගේ සියලුම සංචාරක පැකේජ, සජීවී වීසා ගාස්තු, Tabby පහසු ගෙවීම් සහ කාර්යාල විස්තර මට ක්ෂණිකව ලබාදිය හැක. ඔබට දැනගැනීමට අවශ්‍ය කුමක්ද?`,
-            actionLabel: 'පැකේජ බලන්න →',
-            actionUrl: '/packages.html'
-          };
-        }
-        return {
-          text: `Hi! I'm **Dinu** 😊 — your Star Plus Travel assistant. I have live access to all our holiday packages, UAE & international visa rates, 0% Tabby installment plans, and Dubai/Colombo office details. What can I look up for you?`,
-          actionLabel: 'Browse Holiday Packages →',
-          actionUrl: '/packages.html'
-        };
-      }
-
-      // 6. Broad "What can you do?" / "What packages do you have?" overview
-      if (/\b(what can you do|do for me|capabilities|all packages|what packages|which countries|what destinations)\b/i.test(q) || /සේවාවන් මොනවාද/.test(q)) {
-        const live = getLivePricingSnapshot();
-        const slP = formatLivePrice((live?.packages?.sriLankaScenic?.priceAED) || 1890);
-        const azP = formatLivePrice((live?.packages?.bakuAzerbaijan?.priceAED) || 2150);
-        const geP = formatLivePrice((live?.packages?.georgiaKazbegi?.priceAED) || 2250);
-        const mvP = formatLivePrice(3850);
-        const v30 = formatLivePrice((live?.visas?.uae30Day?.priceAED) || 380);
-        if (lang === 'si') {
-          return {
-            text: `මම **Dinu**, ඔබට පහත ඕනෑම සේවාවක් සඳහා සජීවී මිල ගණන් සහ විස්තර ලබාදිය හැක:\n\n• **නිවාඩු පැකේජ:** ශ්‍රී ලංකාව (${slP} සිට), අසර්බයිජාන්/බාකු (${azP}), ජෝර්ජියාව (${geP}), මාලදිවයින (${mvP}), ඩුබායි, බාලි සහ තුර්කිය.\n• **වීසා සේවා:** දින 30/60 UAE වීසා (${v30} සිට), Oman බස් වීසා මාරුව, 10-වසරක Golden Visa සහ Schengen වීසා සහය.\n• **ගුවන් ටිකට්පත්, VIP ප්‍රවාහන සහ 0% Tabby** මාස 4ක පහසු ගෙවීම්.\n\nඔබ කැමති රට හෝ සේවාව සඳහන් කරන්න!`,
-            actionLabel: 'සියලුම පැකේජ බලන්න →',
-            actionUrl: '/packages.html'
-          };
-        }
-        return {
-          text: `Here's a quick look at what I can help you plan right away:\n\n• **Holiday Packages:** Sri Lanka (from ${slP}), Baku & Azerbaijan (${azP}), Georgia (${geP}), Dubai & Abu Dhabi (${formatLivePrice(1850)}), Maldives Overwater Villas (${mvP}), Bali, Turkey & Premium Umrah.\n• **Visa Services:** 30 & 60-Day UAE Tourist Visas (from ${v30}), Same-Day Oman/A2A Visa Change, 10-Year UAE Golden Visa & Schengen File Prep.\n• **Flights, VIP Chauffeurs & 0% Tabby:** Worldwide ticketing, 24/7 DXB/BIA airport transfers, and interest-free split-in-4 payments.\n\nWhich destination or visa would you like details on?`,
-          actionLabel: 'Explore All Packages →',
-          actionUrl: '/packages.html'
-        };
-      }
-
-      return null;
+      const enVariants = [
+        `Hi there! I hope you're doing well today. How may I assist you with your travel plans?`,
+        `Hello! Lovely to hear from you—how can I help with your upcoming trip or visa plans today?`,
+        `Hi! Hope you're having a great day so far. Are you planning a getaway, looking into a UAE visa, or arranging airport transfers?`
+      ];
+      return {
+        text: enVariants[Math.floor(Math.random() * enVariants.length)],
+        actionLabel: null,
+        actionUrl: null,
+        isSmallTalk: true
+      };
     }
 
     /**
@@ -1044,12 +971,12 @@
     }
 
     /**
-     * Call /api/dinu-chat (Gemini 3.8 Flash -> Gemini 3.5 Flash Lite -> Groq GPT-OSS 120B/20B -> { fallback: true })
+     * Call /api/dinu-chat (Gemini 2.5 Flash -> Groq llama-3.3-70b-versatile -> { fallback: true })
      */
     async callServerlessDinuApi(query, priorHistory, lang) {
       if (typeof fetch === 'undefined') return null;
       const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const timeoutId = controller ? setTimeout(() => controller.abort(), 9500) : null;
+      const timeoutId = controller ? setTimeout(() => controller.abort(), 15000) : null;
       try {
         const activeCurrency = (typeof window !== 'undefined' && (window.currentCurrency || (typeof localStorage !== 'undefined' && localStorage.getItem('starplus_currency')))) || 'AED';
         const res = await fetch('/api/dinu-chat', {
@@ -1057,7 +984,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             message: query,
-            history: priorHistory.slice(-4),
+            history: priorHistory.slice(-8),
             lang,
             activeCurrency: String(activeCurrency).toUpperCase(),
             livePricing: getLivePricingSnapshot()
@@ -1087,28 +1014,28 @@
 
     /**
      * Main Turn Processor:
-     * Connects to /api/dinu-chat (Fast-Path -> Gemini Free Tier -> Groq Burst Failover)
-     * and falls back seamlessly to the local Full-Website Indexer when { fallback: true }.
+     * Always routes every user message directly to /api/dinu-chat (Gemini 2.5 Flash -> Groq failover) first,
+     * and only uses local fallback if /api/dinu-chat encounters a network error or returns { fallback: true }.
      */
     async processUserTurn(rawQuery, languageOverride) {
       const query = String(rawQuery || '').trim();
-      const priorHistory = this.chatHistory.slice(-4);
+      const priorHistory = this.chatHistory.slice(-8);
       this.chatHistory.push({ role: 'user', content: query });
       const lang = languageOverride || (this.isSinhala(query) ? 'si' : 'en');
 
-      // 1. Query /api/dinu-chat (4-layer serverless waterfall)
+      // 1. Always call /api/dinu-chat first for every message (including greetings like "Hi Dinu")
       const apiReply = await this.callServerlessDinuApi(query, priorHistory, lang);
       if (apiReply) {
         this.chatHistory.push({ role: 'assistant', content: apiReply.text });
         return apiReply;
       }
 
-      // 2. Local Fallback Layer: Natural greetings, gratitude, farewells & identity
-      const smallTalk = this.matchSmallTalk(query, lang);
-      if (smallTalk) {
-        this.chatHistory.push({ role: 'assistant', content: smallTalk.text });
+      // 2. Offline / Network-Error Fallback Only
+      const offlineGreeting = this.offlineGreetingFallback(query, lang);
+      if (offlineGreeting) {
+        this.chatHistory.push({ role: 'assistant', content: offlineGreeting.text });
         return {
-          ...smallTalk,
+          ...offlineGreeting,
           handoffTopic: query
         };
       }

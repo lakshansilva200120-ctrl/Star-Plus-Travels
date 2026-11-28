@@ -140,28 +140,10 @@
   let isGenerating = false;
   let isPromptsTrayOpen = false;
 
-  // Grounded Knowledge Base Queries & Intelligent Intent Matcher
+  // Offline-only Grounded Knowledge Fallback (used ONLY if /api/dinu-chat encounters a network error)
   function generateGroundedResponse(rawQuery, targetLang) {
     const q = rawQuery.toLowerCase();
     const lang = targetLang || (isSinhalaQuery(rawQuery) ? 'si' : getActiveLanguage());
-
-    // 0. Identity / Who are you?
-    if (q.includes('who are you') || q.includes('your name') || q.includes('who am i speaking') || q.includes('who is this') || q.includes('dinu') || q.includes('ඔබ කවුද') || q.includes('නම මොකක්ද')) {
-      if (lang === 'si') {
-        return {
-          text: `ආයුබෝවන්! මම **Dinu**, Star Plus Travel & Tourism LLC හි ඔබගේ පුද්ගලික සංචාරක සහයකයා.\n\nමට ඔබට ශ්‍රී ලංකා සුඛෝපභෝගී සංචාරක පැකේජ, UAE සංචාරක වීසා (දින 30/60), සුවිශේෂී සංචාරක සැලසුම් සහ ගුවන් ප්‍රවේශපත්‍ර සම්බන්ධයෙන් ක්ෂණිකව සහය විය හැක. අද ඔබගේ සංචාරය සැලසුම් කිරීමට මම කෙසේ උදව් කරන්නද?`,
-          actionLabel: "පැකේජ බලන්න",
-          actionUrl: "/packages.html",
-          handoffTopic: "Chat with Dinu"
-        };
-      }
-      return {
-        text: `Hi! I'm **Dinu**, your Star Plus Travel assistant.\n\nI can help you plan bespoke Sri Lanka holiday circuits, arrange fast-track UAE tourist visas (30/60 days), organize VIP airport transfers, and answer questions about our 0% Tabby installment plans. How can I help plan your trip today?`,
-        actionLabel: "Explore Premier Packages",
-        actionUrl: "/packages.html",
-        handoffTopic: "Chat with Dinu"
-      };
-    }
 
     // 1. "What can you do for me?" / Capability Overview
     if (q.includes('what can you do') || q.includes('do for me') || q.includes('capabilities') || q.includes('සේවාවන් මොනවාද') || q.includes('කරන්න පුළුවන් මොනවද')) {
@@ -890,20 +872,52 @@
 
     // Determine target response language
     const queryLang = isSinhalaQuery(query) ? 'si' : getActiveLanguage();
+    const priorHistory = sessionHistory.slice(0, -1).slice(-8);
 
     try {
-      const startedAt = Date.now();
-      let result;
-      if (engine && typeof engine.processUserTurn === 'function') {
-        result = await engine.processUserTurn(query, queryLang);
-      } else {
-        result = generateGroundedResponse(query, queryLang);
-      }
+      const activeEngine = engine || (window.ConciergeKnowledge && window.ConciergeKnowledge.engineInstance);
+      let result = null;
 
-      // Ensure smooth non-flickering typing transition on instant fast-path replies
-      const elapsed = Date.now() - startedAt;
-      if (elapsed < 240) {
-        await new Promise(r => setTimeout(r, 240 - elapsed));
+      if (activeEngine && typeof activeEngine.processUserTurn === 'function') {
+        result = await activeEngine.processUserTurn(query, queryLang);
+      } else {
+        // Direct call to /api/dinu-chat first if ConciergeKnowledge wasn't loaded
+        try {
+          const activeCurrency = window.currentCurrency || localStorage.getItem('starplus_currency') || 'AED';
+          const livePricing = (window.StarplusPricing && typeof window.StarplusPricing.getPricing === 'function')
+            ? window.StarplusPricing.getPricing()
+            : null;
+          const apiRes = await fetch('/api/dinu-chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              message: query,
+              history: priorHistory,
+              lang: queryLang,
+              activeCurrency: String(activeCurrency).toUpperCase(),
+              livePricing
+            })
+          });
+          if (apiRes.ok) {
+            const apiData = await apiRes.json();
+            if (apiData && !apiData.fallback && typeof apiData.reply === 'string' && apiData.reply.trim()) {
+              result = {
+                text: apiData.reply.trim(),
+                actionLabel: apiData.actionLabel || null,
+                actionUrl: apiData.actionUrl || null,
+                handoffTopic: query,
+                isSmallTalk: Boolean(apiData.isSmallTalk),
+                chips: Array.isArray(apiData.chips) ? apiData.chips : null
+              };
+            }
+          }
+        } catch (_) {
+          // Network error -> fall through to local offline fallback below
+        }
+
+        if (!result) {
+          result = generateGroundedResponse(query, queryLang);
+        }
       }
 
       if (typingIndicator) typingIndicator.classList.add('hidden');

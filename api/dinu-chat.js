@@ -1,16 +1,18 @@
 /**
  * Star Plus Travel & Tourism LLC — Dinu Conversational AI Serverless Endpoint (/api/dinu-chat)
- * 4-Layer Free-Tier Waterfall Architecture:
- *   1. Zero-Quota Fast Path (greetings, thanks, farewells, direct office/contact lookups)
- *   2. Primary Brain: Google Gemini Free Tier (gemini-3.8-flash -> gemini-3.5-flash-lite, 5s timeout)
- *   3. Burst Failover: GroqCloud Free Tier (openai/gpt-oss-120b -> openai/gpt-oss-20b)
- *   4. Local Site-Indexer Fallback ({ fallback: true } -> answered client-side with zero downtime)
+ * Architecture:
+ *   1. Primary Brain: Google Gemini (gemini-2.5-flash -> gemini-2.5-flash-lite)
+ *   2. Automatic Burst Failover: GroqCloud (llama-3.3-70b-versatile -> llama-3.1-8b-instant) on 429/503/timeout/error
+ *   3. Local Site-Indexer Fallback Signal ({ fallback: true }) only if all cloud providers are unreachable
+ *
+ * Every user message—including casual greetings like "Hi Dinu", "Hello", or "How are you?"—is routed
+ * directly through Gemini/Groq at temperature 0.75 for warm, natural, unscripted human conversation.
  */
 
-const GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
-const GROQ_MODELS = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'];
-const GEMINI_TIMEOUT_MS = 5000;
-const GROQ_TIMEOUT_MS = 6500;
+const GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+const GROQ_MODELS = ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant'];
+const GEMINI_TIMEOUT_MS = 7500;
+const GROQ_TIMEOUT_MS = 7500;
 
 const BASELINE_RATES = {
   visas: {
@@ -84,28 +86,29 @@ function mergeLiveRates(livePricing) {
 
 function buildDinuSystemPrompt(rates, activeCurrency) {
   const currNote = activeCurrency && activeCurrency !== 'AED'
-    ? `The visitor's selected website currency is ${activeCurrency}; always state official AED rates clearly (you may note approximate conversion if helpful).`
+    ? `The visitor's selected website currency is ${activeCurrency}; state official AED rates clearly (and you may mention approximate conversion if helpful).`
     : `Quote official rates clearly in AED.`;
 
-  return `You are Dinu, the warm, poised, human-like luxury travel concierge for Star Plus Travel & Tourism LLC (DTCM-licensed & IATA-accredited agency in Deira, Dubai, UAE & Colombo, Sri Lanka).
+  return `You are Dinu, a warm, friendly, and attentive human travel concierge at Star Plus Travel & Tourism in Dubai. Speak naturally like a real person—not a scripted bot. When someone greets you (e.g., 'Hi Dinu'), greet them back warmly and naturally (e.g., 'Hi there! I hope you're doing well today. How may I assist you with your travel plans?'), varying your phrasing naturally. Keep responses conversational, helpful, and grounded in Star Plus Travel & Tourism's actual packages, UAE visas, airport transfers, and Tabby installments.
 
-CORE PERSONA & FORMAT RULES:
-- Your name is Dinu. Speak naturally, warmly, and concisely—STRICTLY under 3 short paragraphs (use crisp "• " bullet points when listing options/prices).
-- Use ONLY verified Star Plus Travel & Tourism facts below. Never invent unverified hotels, policies, or prices.
-- Remember recent chat turns so follow-up questions ("How much is that?", "What documents do I need?", "Can we customize it?") flow naturally.
-- Gently guide visitors toward confirming their travel dates or starting their visa/booking with our specialist desk on WhatsApp (+971 52 758 2293).
-- Reply in the same language the user writes in (English or Sinhala සිංහල).
+CONVERSATION STYLE & GUIDELINES:
+- Keep your replies natural, warm, and easy to read (typically 1 to 3 short paragraphs; use "• " bullet points only when comparing multiple packages, requirements, or prices).
+- Never sound robotic, stiff, or repetitive. Vary your openings and transitions naturally from turn to turn, and pay attention to recent chat messages so follow-up questions feel effortless.
+- Use ONLY verified Star Plus Travel & Tourism facts below—never invent unverified hotels, policies, or prices.
+- When a traveler is ready to book, apply for a visa, or customize dates, warmly invite them to connect with our team on WhatsApp (+971 52 758 2293).
+- Reply in the same language the visitor writes in (English or Sinhala සිංහල).
 - ${currNote}
 
-VERIFIED STAR PLUS TRAVEL KNOWLEDGE SNAPSHOT (LIVE RATES):
+VERIFIED STAR PLUS TRAVEL & TOURISM KNOWLEDGE (LIVE RATES):
 1. OFFICES & DIRECT CONTACTS:
+   - Agency: Star Plus Travel & Tourism LLC (DTCM-licensed & IATA-accredited).
    - Dubai Flagship HQ: Twin Towers / Al Maktoum Road, Deira, Dubai, United Arab Emirates.
    - Sri Lanka Regional Branch: Colombo, Western Province, Sri Lanka.
-   - WhatsApp Concierge (5-minute rapid response): +971 52 758 2293
+   - WhatsApp Concierge (rapid 5-minute response): +971 52 758 2293
    - Dubai Landlines: +971 4 227 0005 | +971 4 575 1321
    - Sri Lanka Direct Lines: +94 76 696 9799 | +94 76 611 9799
    - Email: info@starplustraveluae.com | Website: https://starplustraveluae.com
-   - Operating Hours: 7 Days a week, 9:00 AM – 10:00 PM GST.
+   - Operating Hours: Open 7 days a week, 9:00 AM – 10:00 PM GST.
 
 2. UAE & GLOBAL VISA SERVICES (/visa-services.html):
    - 30-Day UAE Tourist Visa (Single/Multiple Entry): from AED ${rates.visas.uae30DayAED} (includes mandatory medical insurance; 24–48hr standard approval).
@@ -136,102 +139,49 @@ VERIFIED STAR PLUS TRAVEL KNOWLEDGE SNAPSHOT (LIVE RATES):
 }
 
 /**
- * Layer 1: Zero-Quota Fast Path for greetings, thanks, farewells & direct office/contact lookups
- */
-function checkZeroQuotaFastPath(rawMessage, lang) {
-  const q = String(rawMessage || '').trim().toLowerCase().replace(/[!?.,]+$/g, '');
-  const isSi = lang === 'si' || /[\u0D80-\u0DFF]/.test(q);
-
-  // 1. Simple greetings
-  if (/^(hi|hello|hey|hiya|hola|salam|assalamualaikum|good\s*(morning|afternoon|evening|day)|ayubowan|ආයුබෝවන්|හෙලෝ)(\s+(dinu|there|team|star\s*plus))?$/i.test(q)) {
-    if (isSi) {
-      return {
-        reply: `ආයුබෝවන්! 👋 මම **Dinu**, ඔබගේ Star Plus Travel සහයකයා. ඔබ අද සොයන්නේ නිවාඩු පැකේජයක්, UAE වීසා සේවාවක් හෝ ගුවන් තොටුපළ ප්‍රවාහන පහසුකමක්ද?`,
-        isSmallTalk: true,
-        chips: [
-          { label: 'UAE සංචාරක වීසා', query: 'UAE වීසා අවශ්‍යතා සහ ගාස්තු මොනවාද?' },
-          { label: 'ශ්‍රී ලංකා සංචාර', query: 'ශ්‍රී ලංකා සංචාරක පැකේජ සහ මිල ගණන් කියන්න' },
-          { label: 'ගුවන් ප්‍රවේශපත්‍ර & ප්‍රවාහන', query: 'ගුවන් ප්‍රවේශපත්‍ර සහ ප්‍රවාහන පහසුකම් සපයනවාද?' }
-        ]
-      };
-    }
-    let greeting = 'Hi there! 👋';
-    if (q.includes('morning')) greeting = 'Good morning! ☀️';
-    else if (q.includes('afternoon')) greeting = 'Good afternoon! 👋';
-    else if (q.includes('evening')) greeting = 'Good evening! ✨';
-    else if (q.includes('salam') || q.includes('assalam')) greeting = 'Wa Alaikum Assalam! 👋';
-
-    return {
-      reply: `${greeting} I'm **Dinu**, your Star Plus Travel concierge. Are you looking for a holiday package, UAE visa assistance, or VIP airport transfers today?`,
-      isSmallTalk: true,
-      chips: [
-        { label: 'UAE Tourist Visas', query: 'What are your 30 and 60-day UAE visa rates and requirements?' },
-        { label: 'Sri Lanka & Global Tours', query: 'What holiday packages and prices do you offer?' },
-        { label: '0% Tabby & Transfers', query: 'How do Tabby 0% installments and airport transfers work?' }
-      ]
-    };
-  }
-
-  // 2. Gratitude / acknowledgements
-  if (/^(thanks|thank you|thank u|thx|ty|many thanks|appreciate it|awesome|great|perfect|ok thanks|okay thank you|ස්තූතියි)(\s+dinu|\s+so much|\s+a lot)?$/i.test(q)) {
-    return {
-      reply: isSi
-        ? `ඔබටත් බොහොම ස්තූතියි! 😊 තවත් සංචාරක විස්තරයක් හෝ වීසා ගාස්තුවක් දැනගැනීමට අවශ්‍ය නම් ඕනෑම වේලාවක මගෙන් අසන්න.`
-        : `You're so welcome! 😊 Let me know if you'd like to compare another package, check visa documents, or confirm your dates with our team on WhatsApp.`,
-      isSmallTalk: true
-    };
-  }
-
-  // 3. Direct office address / contact lookup (pure location/phone query without tour/visa questions)
-  const isDirectContactQuery = /\b(office|address|where are you|location|contact number|phone number|whatsapp number|landline|email|opening hours|working hours|timings)\b/i.test(q)
-    && !/\b(visa|package|tour|sri lanka tour|baku|georgia|maldives|price|cost)\b/i.test(q);
-
-  if (isDirectContactQuery) {
-    return {
-      reply: isSi
-        ? `අපගේ **Star Plus Travel & Tourism LLC** කාර්යාල සහ සෘජු දුරකථන අංක:\n\n• **ඩුබායි ප්‍රධාන කාර්යාලය:** Twin Towers / Al Maktoum Road, Deira, Dubai, UAE\n• **ශ්‍රී ලංකා ශාඛාව:** කොළඹ, ශ්‍රී ලංකාව\n• **WhatsApp (ක්ෂණික සහය):** +971 52 758 2293 | **ඩුබායි දුරකථන:** +971 4 227 0005 / +971 4 575 1321\n• **ශ්‍රී ලංකා දුරකථන:** +94 76 696 9799 | **වේලාවන්:** දිනපතා පෙ.ව. 9:00 – ප.ව. 10:00 (GST)`
-        : `Here are our **Star Plus Travel & Tourism LLC** office locations and direct lines:\n\n• **Dubai Flagship HQ:** Twin Towers / Al Maktoum Road, Deira, Dubai, UAE\n• **Sri Lanka Branch:** Colombo, Western Province, Sri Lanka\n• **WhatsApp Concierge:** +971 52 758 2293 | **Dubai Landline:** +971 4 227 0005 / +971 4 575 1321\n• **Colombo Line:** +94 76 696 9799 | **Email:** info@starplustraveluae.com\n\nWe're open **7 days a week, 9:00 AM – 10:00 PM GST**. Drop by anytime or message us on WhatsApp below!`,
-      actionLabel: 'View Office Map & Contacts',
-      actionUrl: '/contact.html',
-      isSmallTalk: false
-    };
-  }
-
-  return null;
-}
-
-/**
- * Infer the best relevant page CTA button from the conversation topic
+ * Infer contextual CTA link only when a specific travel/service topic is discussed;
+ * keep casual greetings & small talk clean without clunky buttons.
  */
 function inferRelevantAction(userMessage, botReply) {
-  const combined = `${userMessage || ''} ${botReply || ''}`.toLowerCase();
-  const userLower = String(userMessage || '').toLowerCase();
+  const userTrimmed = String(userMessage || '').trim();
+  const userLower = userTrimmed.toLowerCase().replace(/[!?.,]+$/g, '');
+  const combined = `${userLower} ${String(botReply || '').toLowerCase()}`;
+
+  // Casual greetings, check-ins, thanks, or farewells -> keep bubble clean and natural
+  const isCasualSmallTalk = /^(hi|hello|hey|hiya|hola|salam|assalamualaikum|good\s*(morning|afternoon|evening|day)|ayubowan|ආයුබෝවන්|හෙලෝ|how are you|how's it going|how are u|how r u|what's up|thanks|thank you|thx|ty|appreciate it|bye|goodbye|see you|good night|ස්තූතියි)(\s+(dinu|there|team|star\s*plus|today|doing|so much|a lot))?$/i.test(userLower);
+  if (isCasualSmallTalk) {
+    return { actionLabel: null, actionUrl: null, isSmallTalk: true };
+  }
 
   if (/\b(visa|30-day|60-day|30 day|60 day|oman|a2a|schengen|eta|e-visa|golden visa|extension|renewal)\b/.test(userLower) || (/\b(visa)\b/.test(combined) && !/\b(package|tour|resort)\b/.test(userLower))) {
-    return { actionLabel: 'Check UAE Visas', actionUrl: '/visa-services.html' };
+    return { actionLabel: 'Check UAE Visas', actionUrl: '/visa-services.html', isSmallTalk: false };
   }
-  if (/\b(office|address|deira|twin towers|phone|landline|email|meeting room)\b/.test(userLower)) {
-    return { actionLabel: 'View Office & Contacts', actionUrl: '/contact.html' };
+  if (/\b(office|address|deira|twin towers|phone|landline|email|meeting room|where are you|location)\b/.test(userLower)) {
+    return { actionLabel: 'View Office & Contacts', actionUrl: '/contact.html', isSmallTalk: false };
   }
   if (/\b(transfer|airport pickup|chauffeur|flight|ticket|airline|emirates|flydubai)\b/.test(userLower)) {
-    return { actionLabel: 'Request Flight / Transfer Quote', actionUrl: '/contact.html' };
+    return { actionLabel: 'Request Flight / Transfer Quote', actionUrl: '/contact.html', isSmallTalk: false };
   }
   if (/\b(tabby|installment|instalment|split in 4|payment|refund|cancel|faq)\b/.test(userLower)) {
-    return { actionLabel: 'View Payment & FAQs', actionUrl: '/faq.html' };
+    return { actionLabel: 'View Payment & FAQs', actionUrl: '/faq.html', isSmallTalk: false };
   }
-  if (/\b(custom|customize|customise|tailor|bespoke)\b/.test(userLower)) {
-    return { actionLabel: 'Plan Custom Itinerary', actionUrl: '/index.html#itinerary-planner' };
+  if (/\b(custom|customize|customise|tailor|bespoke|itinerary)\b/.test(userLower)) {
+    return { actionLabel: 'Plan Custom Itinerary', actionUrl: '/index.html#itinerary-planner', isSmallTalk: false };
   }
   if (/\b(career|job|hiring|vacancy|cv|resume)\b/.test(userLower)) {
-    return { actionLabel: 'View Careers', actionUrl: '/careers.html' };
+    return { actionLabel: 'View Careers', actionUrl: '/careers.html', isSmallTalk: false };
   }
   if (/\b(b2b|partner|sub-agent|corporate|mice|summit)\b/.test(userLower)) {
-    return { actionLabel: 'Explore B2B & Corporate', actionUrl: '/partners.html' };
+    return { actionLabel: 'Explore B2B & Corporate', actionUrl: '/partners.html', isSmallTalk: false };
   }
   if (/\b(sigiriya|kandy|ella|nuwara|destination)\b/.test(userLower) && !/\b(package|price)\b/.test(userLower)) {
-    return { actionLabel: 'Explore Destinations', actionUrl: '/destinations.html' };
+    return { actionLabel: 'Explore Destinations', actionUrl: '/destinations.html', isSmallTalk: false };
   }
-  return { actionLabel: 'Explore Holiday Packages', actionUrl: '/packages.html' };
+  if (/\b(package|tour|trip|holiday|vacation|sri lanka|dubai|baku|azerbaijan|georgia|maldives|bali|turkey|umrah|price|cost|rate)\b/.test(combined)) {
+    return { actionLabel: 'Explore Holiday Packages', actionUrl: '/packages.html', isSmallTalk: false };
+  }
+
+  return { actionLabel: null, actionUrl: null, isSmallTalk: true };
 }
 
 /**
@@ -248,13 +198,13 @@ async function fetchWithTimeout(url, options, timeoutMs) {
 }
 
 /**
- * Normalize last 4 conversation history turns cleanly
+ * Normalize recent conversation history turns cleanly
  */
 function sanitizeHistory(rawHistory) {
   if (!Array.isArray(rawHistory)) return [];
   return rawHistory
     .filter(item => item && typeof item.content === 'string' && item.content.trim().length > 0)
-    .slice(-4)
+    .slice(-8)
     .map(item => ({
       role: item.role === 'assistant' || item.role === 'model' ? 'assistant' : 'user',
       content: item.content.trim().slice(0, 900)
@@ -262,7 +212,7 @@ function sanitizeHistory(rawHistory) {
 }
 
 /**
- * Layer 2: Primary Brain — Google Gemini Free Tier
+ * Primary Brain — Google Gemini (gemini-2.5-flash -> gemini-2.5-flash-lite)
  */
 async function callGeminiWaterfall(apiKey, systemPrompt, history, userMessage) {
   const contents = [];
@@ -274,7 +224,6 @@ async function callGeminiWaterfall(apiKey, systemPrompt, history, userMessage) {
     });
   });
 
-  // Avoid duplicating userMessage if client already appended it at end of history
   const lastTurn = history[history.length - 1];
   if (!lastTurn || lastTurn.role !== 'user' || lastTurn.content !== userMessage) {
     contents.push({
@@ -286,6 +235,16 @@ async function callGeminiWaterfall(apiKey, systemPrompt, history, userMessage) {
   for (const model of GEMINI_MODELS) {
     try {
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const generationConfig = {
+        temperature: 0.75,
+        maxOutputTokens: 700,
+        topP: 0.95
+      };
+      // Disable thinking overhead on 2.5 Flash models so conversational replies return sub-second
+      if (model.startsWith('gemini-2.5-')) {
+        generationConfig.thinkingConfig = { thinkingBudget: 0 };
+      }
+
       const res = await fetchWithTimeout(
         endpoint,
         {
@@ -296,23 +255,25 @@ async function callGeminiWaterfall(apiKey, systemPrompt, history, userMessage) {
               parts: [{ text: systemPrompt }]
             },
             contents,
-            generationConfig: {
-              temperature: 0.45,
-              maxOutputTokens: 450,
-              topP: 0.92
-            }
+            generationConfig
           })
         },
         GEMINI_TIMEOUT_MS
       );
 
       if (!res.ok) {
-        // Trigger failover on 429, 503, 404, 5xx, etc.
+        // Automatic failover on 429, 503, 4xx/5xx
         continue;
       }
 
       const data = await res.json();
-      const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim();
+      const parts = data?.candidates?.[0]?.content?.parts || [];
+      const text = parts
+        .filter(p => !p.thought)
+        .map(p => p.text || '')
+        .join('')
+        .trim();
+
       if (text) {
         return { text, provider: `gemini:${model}` };
       }
@@ -325,7 +286,7 @@ async function callGeminiWaterfall(apiKey, systemPrompt, history, userMessage) {
 }
 
 /**
- * Layer 3: Burst Failover — GroqCloud Free Tier
+ * Burst Failover — GroqCloud (llama-3.3-70b-versatile -> llama-3.1-8b-instant)
  */
 async function callGroqWaterfall(apiKey, systemPrompt, history, userMessage) {
   const messages = [{ role: 'system', content: systemPrompt }];
@@ -355,9 +316,9 @@ async function callGroqWaterfall(apiKey, systemPrompt, history, userMessage) {
           body: JSON.stringify({
             model,
             messages,
-            temperature: 0.45,
-            max_tokens: 450,
-            top_p: 0.92
+            temperature: 0.75,
+            max_tokens: 600,
+            top_p: 0.95
           })
         },
         GROQ_TIMEOUT_MS
@@ -406,22 +367,6 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Empty message', fallback: true });
     }
 
-    const lang = body?.lang === 'si' ? 'si' : 'en';
-
-    // LAYER 1: Zero-Quota Fast Path
-    const fastHit = checkZeroQuotaFastPath(userMessage, lang);
-    if (fastHit) {
-      return res.status(200).json({
-        success: true,
-        provider: 'fast-path',
-        reply: fastHit.reply,
-        actionLabel: fastHit.actionLabel || null,
-        actionUrl: fastHit.actionUrl || null,
-        isSmallTalk: Boolean(fastHit.isSmallTalk),
-        chips: fastHit.chips || null
-      });
-    }
-
     const history = sanitizeHistory(body?.history);
     const mergedRates = mergeLiveRates(body?.livePricing);
     const systemPrompt = buildDinuSystemPrompt(mergedRates, body?.activeCurrency);
@@ -429,7 +374,7 @@ export default async function handler(req, res) {
     const geminiKey = (process.env.GEMINI_API_KEY || '').trim();
     const groqKey = (process.env.GROQ_API_KEY || '').trim();
 
-    // LAYER 2: Primary Brain (Google Gemini Free Tier)
+    // 1. Primary Brain: Google Gemini (gemini-2.5-flash)
     if (geminiKey) {
       const geminiOut = await callGeminiWaterfall(geminiKey, systemPrompt, history, userMessage);
       if (geminiOut && geminiOut.text) {
@@ -440,12 +385,12 @@ export default async function handler(req, res) {
           reply: geminiOut.text,
           actionLabel: cta.actionLabel,
           actionUrl: cta.actionUrl,
-          isSmallTalk: false
+          isSmallTalk: Boolean(cta.isSmallTalk)
         });
       }
     }
 
-    // LAYER 3: Burst Failover (GroqCloud Free Tier)
+    // 2. Automatic Burst Failover: GroqCloud (llama-3.3-70b-versatile)
     if (groqKey) {
       const groqOut = await callGroqWaterfall(groqKey, systemPrompt, history, userMessage);
       if (groqOut && groqOut.text) {
@@ -456,12 +401,12 @@ export default async function handler(req, res) {
           reply: groqOut.text,
           actionLabel: cta.actionLabel,
           actionUrl: cta.actionUrl,
-          isSmallTalk: false
+          isSmallTalk: Boolean(cta.isSmallTalk)
         });
       }
     }
 
-    // LAYER 4: Local Site-Indexer Fallback
+    // 3. Offline / Unconfigured Fallback Signal
     return res.status(200).json({ fallback: true });
   } catch (err) {
     console.error('[/api/dinu-chat] Unexpected error:', err);
