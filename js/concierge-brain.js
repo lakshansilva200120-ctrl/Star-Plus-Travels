@@ -1044,14 +1044,66 @@
     }
 
     /**
-     * Main Turn Processor (100% Client-Side)
+     * Call /api/dinu-chat (Gemini 3.8 Flash -> Gemini 3.5 Flash Lite -> Groq GPT-OSS 120B/20B -> { fallback: true })
+     */
+    async callServerlessDinuApi(query, priorHistory, lang) {
+      if (typeof fetch === 'undefined') return null;
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timeoutId = controller ? setTimeout(() => controller.abort(), 9500) : null;
+      try {
+        const activeCurrency = (typeof window !== 'undefined' && (window.currentCurrency || (typeof localStorage !== 'undefined' && localStorage.getItem('starplus_currency')))) || 'AED';
+        const res = await fetch('/api/dinu-chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: query,
+            history: priorHistory.slice(-4),
+            lang,
+            activeCurrency: String(activeCurrency).toUpperCase(),
+            livePricing: getLivePricingSnapshot()
+          }),
+          ...(controller ? { signal: controller.signal } : {})
+        });
+        if (!res.ok) return null;
+        const data = await res.json();
+        if (data && !data.fallback && typeof data.reply === 'string' && data.reply.trim()) {
+          return {
+            text: data.reply.trim(),
+            actionLabel: data.actionLabel || null,
+            actionUrl: data.actionUrl || null,
+            handoffTopic: query,
+            isSmallTalk: Boolean(data.isSmallTalk),
+            chips: Array.isArray(data.chips) ? data.chips : null,
+            provider: data.provider || 'api'
+          };
+        }
+        return null;
+      } catch (_) {
+        return null;
+      } finally {
+        if (timeoutId) clearTimeout(timeoutId);
+      }
+    }
+
+    /**
+     * Main Turn Processor:
+     * Connects to /api/dinu-chat (Fast-Path -> Gemini Free Tier -> Groq Burst Failover)
+     * and falls back seamlessly to the local Full-Website Indexer when { fallback: true }.
      */
     async processUserTurn(rawQuery, languageOverride) {
       const query = String(rawQuery || '').trim();
+      const priorHistory = this.chatHistory.slice(-4);
       this.chatHistory.push({ role: 'user', content: query });
       const lang = languageOverride || (this.isSinhala(query) ? 'si' : 'en');
 
-      // 1. Check natural greetings, gratitude, farewells & identity first
+      // 1. Query /api/dinu-chat (4-layer serverless waterfall)
+      const apiReply = await this.callServerlessDinuApi(query, priorHistory, lang);
+      if (apiReply) {
+        this.chatHistory.push({ role: 'assistant', content: apiReply.text });
+        return apiReply;
+      }
+
+      // 2. Local Fallback Layer: Natural greetings, gratitude, farewells & identity
       const smallTalk = this.matchSmallTalk(query, lang);
       if (smallTalk) {
         this.chatHistory.push({ role: 'assistant', content: smallTalk.text });

@@ -77,7 +77,7 @@
       waHandoffBtn: "WhatsApp Concierge",
       waPreMessage: "Hi Starplus Travels, I was chatting with Dinu about: ",
       disclaimer: "Dinu is trained to assist with luxury travel and visa inquiries. Verify critical travel dates with our team.",
-      typingLabel: "Dinu is formulating a response..."
+      typingLabel: "Dinu is typing..."
     },
     si: {
       launcherText: "Ask Dinu",
@@ -470,10 +470,14 @@
 
         <!-- Typing Indicator -->
         <div id="assistantTyping" class="py-1 hidden">
-          <div class="starplus-typing-indicator">
-            <span></span>
-            <span></span>
-            <span></span>
+          <div class="flex items-center gap-2.5">
+            <img src="/assets/images/dinu-ai-avatar.png" alt="Dinu" class="w-7 h-7 rounded-full object-cover flex-shrink-0 shadow-sm" width="28" height="28" decoding="async" />
+            <div class="starplus-typing-indicator">
+              <span></span>
+              <span></span>
+              <span></span>
+              <em id="assistantTypingText" class="not-italic text-[11px] font-medium ml-1.5 opacity-80">${t.typingLabel}</em>
+            </div>
           </div>
         </div>
       </div>
@@ -750,6 +754,9 @@
     const disclaimer = document.getElementById('assistantDisclaimerText');
     if (disclaimer) disclaimer.textContent = t.disclaimer;
 
+    const typingText = document.getElementById('assistantTypingText');
+    if (typingText) typingText.textContent = t.typingLabel;
+
     renderPromptsTray(lang);
   }
 
@@ -885,15 +892,18 @@
     const queryLang = isSinhalaQuery(query) ? 'si' : getActiveLanguage();
 
     try {
-      // Natural responsive concierge delay
-      const delay = Math.min(600, 260 + query.length * 6);
-      await new Promise(r => setTimeout(r, delay));
-
+      const startedAt = Date.now();
       let result;
       if (engine && typeof engine.processUserTurn === 'function') {
         result = await engine.processUserTurn(query, queryLang);
       } else {
         result = generateGroundedResponse(query, queryLang);
+      }
+
+      // Ensure smooth non-flickering typing transition on instant fast-path replies
+      const elapsed = Date.now() - startedAt;
+      if (elapsed < 240) {
+        await new Promise(r => setTimeout(r, 240 - elapsed));
       }
 
       if (typingIndicator) typingIndicator.classList.add('hidden');
@@ -938,13 +948,39 @@
     return String(text || '')
       .split('\n\n')
       .map(p => {
-        let safe = escapeHtml(p);
+        let safe = escapeHtml(p.trim());
         let formatted = safe
           .replace(/\*\*(.*?)\*\*/g, '<strong class="text-amber-600 dark:text-amber-300 font-bold">$1</strong>')
           .replace(/\*([^\s*][^*]*?[^\s*]|\S)\*/g, '<em class="text-amber-700/90 dark:text-amber-200/90 not-italic font-semibold text-[11px] sm:text-xs">$1</em>');
-        if (formatted.startsWith('• ')) {
-          const items = formatted.split('\n• ').map(item => `<li class="mt-1">${item.replace(/^• /, '')}</li>`).join('');
+
+        const lines = formatted.split('\n');
+        const isBulletBlock = lines.length > 0 && lines.every(l => /^(?:•|-|\*)\s+/.test(l.trim()));
+        if (isBulletBlock) {
+          const items = lines
+            .map(item => `<li class="mt-1">${item.trim().replace(/^(?:•|-|\*)\s+/, '')}</li>`)
+            .join('');
           return `<ul class="list-disc pl-4 space-y-1">${items}</ul>`;
+        }
+        // Mixed paragraph + trailing bullets
+        if (lines.some(l => /^(?:•|-|\*)\s+/.test(l.trim()))) {
+          const out = [];
+          let listItems = [];
+          lines.forEach(l => {
+            const trimmedL = l.trim();
+            if (/^(?:•|-|\*)\s+/.test(trimmedL)) {
+              listItems.push(`<li class="mt-1">${trimmedL.replace(/^(?:•|-|\*)\s+/, '')}</li>`);
+            } else {
+              if (listItems.length) {
+                out.push(`<ul class="list-disc pl-4 space-y-1">${listItems.join('')}</ul>`);
+                listItems = [];
+              }
+              if (trimmedL) out.push(`<p>${trimmedL}</p>`);
+            }
+          });
+          if (listItems.length) {
+            out.push(`<ul class="list-disc pl-4 space-y-1">${listItems.join('')}</ul>`);
+          }
+          return out.join('');
         }
         return `<p>${formatted.replace(/\n/g, '<br/>')}</p>`;
       })
