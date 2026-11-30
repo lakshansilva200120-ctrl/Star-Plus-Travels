@@ -1185,14 +1185,12 @@
       </div>
 
       <div class="sp-jitsi-video-stage" style="position:relative;overflow:hidden;flex:1;width:100%;min-height:460px;display:flex;flex-direction:column;background:#0b1120;">
-        <div class="sp-jitsi-brand-overlay" aria-hidden="true" style="position:absolute;top:12px;left:14px;z-index:20;background:#0b1120;border:1px solid rgba(212,175,55,0.45);border-radius:10px;padding:9px 15px;min-height:54px;display:flex;align-items:center;gap:10px;pointer-events:none;box-shadow:0 4px 16px rgba(0,0,0,0.65);">
-          <img src="assets/logo_icon.png" alt="" style="width:28px;height:28px;object-fit:contain;border-radius:6px;flex-shrink:0;" onerror="this.style.display='none'" />
-          <div style="display:flex;flex-direction:column;gap:2px;line-height:1.15;">
-            <div style="display:flex;align-items:center;gap:6px;">
-              <span style="width:7px;height:7px;border-radius:9999px;background:#f59e0b;box-shadow:0 0 8px rgba(245,158,11,0.85);display:inline-block;flex-shrink:0;"></span>
-              <span style="font-size:11px;font-weight:800;letter-spacing:0.08em;color:#f8fafc;white-space:nowrap;">STAR PLUS TRAVEL <span style="color:#fbbf24;">&bull;</span> EXECUTIVE CONCIERGE</span>
-            </div>
-            <span style="font-size:9.5px;font-weight:600;letter-spacing:0.06em;color:#94a3b8;padding-left:13px;text-transform:uppercase;">Private Encrypted Video Suite</span>
+        <div class="sp-jitsi-brand-overlay" aria-hidden="true" style="position:absolute;top:12px;left:14px;z-index:20;background:#0b1120;border:1px solid rgba(212,175,55,0.45);border-radius:10px;min-width:240px;min-height:52px;padding:8px 14px;display:flex;align-items:center;gap:12px;pointer-events:none;box-shadow:0 4px 16px rgba(0,0,0,0.65);">
+          <img src="/assets/logo-white-text.png?v=2" alt="Star Plus Travel and Tourism LLC" style="height:32px;width:auto;object-fit:contain;flex-shrink:0;display:block;" onerror="this.onerror=null;this.src='/assets/logo.png';" />
+          <span style="width:1px;height:28px;background:linear-gradient(180deg,rgba(212,175,55,0.12),rgba(212,175,55,0.55),rgba(212,175,55,0.12));flex-shrink:0;"></span>
+          <div style="display:flex;align-items:center;gap:6px;line-height:1.25;">
+            <span style="width:7px;height:7px;border-radius:9999px;background:#f59e0b;box-shadow:0 0 8px rgba(245,158,11,0.85);display:inline-block;flex-shrink:0;"></span>
+            <span style="font-size:10.5px;font-weight:800;letter-spacing:0.07em;color:#f8fafc;text-transform:uppercase;">EXECUTIVE CONCIERGE <span style="color:#fbbf24;">&bull;</span> <span style="color:#cbd5e1;font-weight:700;">PRIVATE ENCRYPTED VIDEO SUITE</span></span>
           </div>
         </div>
         <div id="adminJitsiMount" class="sp-jitsi-mount" style="flex:1;width:100%;min-height:460px;background:#0b1120;position:relative;overflow:hidden;"></div>
@@ -1216,7 +1214,7 @@
   <!-- Scripts -->
   <script src="js/pricing-sync.js?v=1.0.0"></script>
   <script src="js/pricing.js?v=1.0.0"></script>
-  <script src="js/meeting-room.js?v=1.1.2"></script>
+  <script src="js/meeting-room.js?v=1.1.3"></script>
   <script>
     // Global Safe Supabase Client Initialization
     window._supabase = window._supabase || (typeof window.supabase !== 'undefined' && typeof window.supabase.createClient === 'function'

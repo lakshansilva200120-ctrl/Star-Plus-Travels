@@ -6392,11 +6392,12 @@ html.dark .google-reviews-showcase {
   background: #0b1120 !important;
   border: 1px solid rgba(212, 175, 55, 0.45) !important;
   border-radius: 10px !important;
-  padding: 9px 15px !important;
-  min-height: 54px !important;
+  min-width: 240px !important;
+  min-height: 52px !important;
+  padding: 8px 14px !important;
   display: flex !important;
   align-items: center !important;
-  gap: 10px !important;
+  gap: 12px !important;
   pointer-events: none !important;
   user-select: none !important;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.65) !important;
@@ -6406,7 +6407,10 @@ html.dark .google-reviews-showcase {
   .sp-jitsi-brand-overlay {
     top: 10px !important;
     left: 10px !important;
+    right: 10px !important;
+    max-width: calc(100% - 20px) !important;
     padding: 7px 11px !important;
+    gap: 9px !important;
     min-height: 48px !important;
   }
 }
