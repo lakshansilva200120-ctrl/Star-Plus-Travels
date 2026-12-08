@@ -581,89 +581,6 @@ header a[aria-label="Star Plus Travel & Tourism LLC Home"]:hover,
   transform: scale(1.02);
 }
 
-/* Seasonal Logo Overlay Wrapper — zero navbar layout shift */
-#starplus-logo-wrapper {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-start;
-  line-height: 0;
-  overflow: visible;
-  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.header-brand-wrap:hover #starplus-logo-wrapper {
-  transform: scale(1.02);
-}
-
-.header-brand-wrap:hover #starplus-logo-wrapper #brandHeaderLogo,
-#starplus-logo-wrapper #brandHeaderLogo:hover {
-  transform: none;
-}
-
-#starplus-logo-festival-overlay,
-.sp-logo-festival-overlay {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  user-select: none;
-  z-index: 15;
-  overflow: visible;
-}
-
-.sp-logo-festival-svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  pointer-events: none;
-  display: block;
-}
-
-@keyframes spFestivalTwinkle {
-  0%, 100% { opacity: 0.72; transform: scale(0.94); }
-  50% { opacity: 1; transform: scale(1.08); }
-}
-
-@keyframes spFestivalGentleSway {
-  0%, 100% { transform: rotate(-1.5deg); }
-  50% { transform: rotate(2deg); }
-}
-
-.sp-svg-twinkle {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: spFestivalTwinkle 2.6s ease-in-out infinite;
-}
-
-.sp-svg-twinkle-delayed {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: spFestivalTwinkle 2.6s ease-in-out 1.2s infinite;
-}
-
-.sp-svg-sway {
-  transform-box: fill-box;
-  transform-origin: top center;
-  animation: spFestivalGentleSway 3.4s ease-in-out infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sp-svg-twinkle,
-  .sp-svg-twinkle-delayed,
-  .sp-svg-sway {
-    animation: none !important;
-  }
-}
-
-:root:not(.season-active) #starplus-logo-festival-overlay,
-html:not(.season-active) #starplus-logo-festival-overlay {
-  display: none !important;
-}
-
 /* Light Mode: Soft navy/slate shadow providing crisp contrast against light backgrounds */
 html.light #brandHeaderLogo,
 :root:not(.dark) #brandHeaderLogo,
@@ -3261,34 +3178,6 @@ html.season-halloween .glass-card:hover {
   background: linear-gradient(135deg, rgba(249, 115, 22, 0.2), rgba(147, 51, 234, 0.2));
   border-color: rgba(249, 115, 22, 0.4);
   color: #fb923c;
-}
-
-/* 7. UAE National Day / Eid Al Etihad Accent */
-html.season-uae-national-day .gold-gradient-text {
-  background: linear-gradient(135deg, #ef3340 0%, #fbbf24 50%, #10b981 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-/* 8. Diwali Festival of Lights Accent */
-html.season-diwali .gold-gradient-text {
-  background: linear-gradient(135deg, #fef08a 0%, #f59e0b 50%, #ea580c 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-/* 9. Vesak Festival of Lights Accent */
-html.season-vesak .gold-gradient-text {
-  background: linear-gradient(135deg, #fef08a 0%, #f472b6 50%, #fbbf24 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-/* 10. Sinhala & Tamil New Year (Avurudu) Accent */
-html.season-avurudu .gold-gradient-text {
-  background: linear-gradient(135deg, #fde047 0%, #f59e0b 50%, #ea580c 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
 }
 
 /* Holiday Canvas Particle Layer */
