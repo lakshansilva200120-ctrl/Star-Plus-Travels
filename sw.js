@@ -6,7 +6,7 @@
  *     (prevents ERR_CACHE_OPERATION_NOT_SUPPORTED in Cache API)
  */
 
-const CACHE_NAME = 'starplus-static-v2.3.2';
+const CACHE_NAME = 'starplus-static-v2.4.0';
 
 self.addEventListener('install', () => {
   self.skipWaiting();
