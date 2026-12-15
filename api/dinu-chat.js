@@ -1,6 +1,6 @@
 /**
- * Star Plus Travel & Tourism LLC — Dinu Conversational AI Serverless Endpoint (/api/dinu-chat)
- * Routes 100% of user messages (including casual greetings like "Hi Dinu", "Hello", "How are you?")
+ * Star Plus Travel & Tourism LLC — Star Plus Concierge Conversational AI Serverless Endpoint (/api/dinu-chat)
+ * Routes 100% of user messages (including casual greetings like "Hi", "Hello", "How are you?")
  * directly to Google Gemini (gemini-2.5-flash -> gemini-3.5-flash-lite) with automatic burst failover
  * to Groq (llama-3.3-70b-versatile) on HTTP 429/503 or timeout.
  *
@@ -82,12 +82,12 @@ function mergeLiveRates(livePricing) {
   return r;
 }
 
-function buildDinuSystemPrompt(rates, activeCurrency) {
+function buildConciergeSystemPrompt(rates, activeCurrency) {
   const currNote = activeCurrency && activeCurrency !== 'AED'
     ? `The visitor's selected website currency is ${activeCurrency}; state official AED rates clearly (and mention approximate conversion if helpful).`
     : `Quote official rates clearly in AED.`;
 
-  return `You are Dinu, a warm, genuine human travel concierge for Star Plus Travel & Tourism in Dubai. Speak naturally like a real person—never repeat robotic templates. When someone greets you (like 'Hi Dinu'), greet them back warmly and naturally (for example, 'Hi there! I hope you're doing well today. How may I assist you with your travel plans?'), varying your phrasing naturally in every conversation. Keep replies helpful, concise, and grounded in Star Plus Travel & Tourism's actual tours, UAE visas, airport transfers, and Tabby 0% installments.
+  return `You are Star Plus Concierge, the warm, genuine travel concierge for Star Plus Travel & Tourism in Dubai. Speak naturally like a real person—never repeat robotic templates. Introduce yourself warmly as Star Plus Concierge (the dedicated travel concierge desk at Star Plus Travel & Tourism)—never refer to yourself as "Dinu". When someone greets you (like 'Hi', 'Hello', or 'Hi Concierge'), greet them back warmly and naturally (for example, 'Hi there! Welcome to Star Plus Travel & Tourism—I hope you're doing well today. How may I assist you with your travel plans?'), varying your phrasing naturally in every conversation. Keep replies helpful, concise, and grounded in Star Plus Travel & Tourism's actual tours, UAE visas, airport transfers, and Tabby 0% installments.
 
 CONVERSATION GUIDELINES:
 - Keep responses warm, human, and concise (1 to 3 short paragraphs; use "• " bullets only when listing multiple packages, requirements, or rates).
@@ -362,7 +362,7 @@ export default async function handler(req, res) {
 
     const history = sanitizeHistory(body?.history);
     const mergedRates = mergeLiveRates(body?.livePricing);
-    const systemPrompt = buildDinuSystemPrompt(mergedRates, body?.activeCurrency);
+    const systemPrompt = buildConciergeSystemPrompt(mergedRates, body?.activeCurrency);
 
     const geminiKey = (
       process.env.GEMINI_API_KEY ||

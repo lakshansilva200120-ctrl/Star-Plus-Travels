@@ -1,9 +1,8 @@
 /**
- * Star Plus Travels - Dinu ("Ask Dinu") Full-Website Knowledge Indexer & Conversational Engine
- * 100% Client-Side, Zero Paid APIs.
+ * Star Plus Travels - Star Plus Concierge ("Ask Concierge") Full-Website Knowledge Indexer & Conversational Engine
  * Automatically crawls & indexes internal website pages (cached in sessionStorage),
- * merges live Operations Hub pricing & currency rates, understands natural greetings,
- * typos, plurals, synonyms, and multi-turn context, and builds tailored answers.
+ * merges live Operations Hub pricing & currency rates, understands natural queries,
+ * typos, plurals, synonyms, and multi-turn context, and routes chats through /api/dinu-chat.
  */
 
 (function (root, factory) {
@@ -60,7 +59,7 @@
     'i', 'me', 'my', 'mine', 'we', 'us', 'our', 'ours', 'you', 'your', 'yours', 'it', 'its', 'they', 'them',
     'what', 'which', 'who', 'whom', 'this', 'that', 'these', 'those', 'there', 'here',
     'tell', 'show', 'give', 'please', 'pls', 'plz', 'want', 'need', 'looking', 'look', 'know', 'about',
-    'like', 'some', 'any', 'more', 'info', 'information', 'details', 'detail', 'help', 'dinu', 'star', 'plus',
+    'like', 'some', 'any', 'more', 'info', 'information', 'details', 'detail', 'help', 'concierge', 'dinu', 'star', 'plus',
     'travel', 'travels', 'tourism', 'llc', 'today', 'now', 'get', 'got', 'going', 'go', 'plan', 'planning'
   ]);
 

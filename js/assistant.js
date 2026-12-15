@@ -1,5 +1,5 @@
 /**
- * Star Plus Travels - Dinu ("Ask Dinu" Travel Assistant)
+ * Star Plus Travels - Star Plus Concierge ("Ask Concierge" Travel Assistant)
  * TAMM Luxury Architecture & Conversational Chat Engine
  * Grounded Knowledge Base, Bilingual Support (English & Sinhala),
  * Floating Orb Launcher Positioned Above Floating WhatsApp Widget,
@@ -48,12 +48,14 @@
 
   const I18N = {
     en: {
-      launcherText: "Ask Dinu",
-      launcherTooltip: "Ask Dinu",
-      brandPill: "Dinu — Travel Assistant",
+      launcherText: "Ask Concierge",
+      launcherTooltip: "Ask Concierge",
+      brandPill: "Star Plus Concierge — Travel Assistant",
+      dialogAriaLabel: "Star Plus Concierge — Travel Assistant Dialog",
+      closeLabel: "Close Star Plus Concierge",
       status: "Live Assistance",
-      greetingTitle: "Hi! I'm Dinu",
-      greetingSubtitle: "Your Star Plus Travel assistant. How can I help plan your trip today?",
+      greetingTitle: "Star Plus Concierge",
+      greetingSubtitle: "Your dedicated Star Plus Travel & visa concierge. How may we assist with your plans today?",
       card1Title: "What can you do for me?",
       card1Sub: "Explore tour curation, visas & bespoke travel",
       card1Query: "What can you do for me?",
@@ -71,21 +73,23 @@
         { label: "Tabby 0% Installments", query: "How do Tabby 0% interest installments work?" },
         { label: "Airport VIP Transfers", query: "Do you arrange flights and private luxury transfers?" }
       ],
-      placeholder: "Ask Dinu anything about tours, visas, or packages...",
+      placeholder: "Ask our concierge anything about tours, visas, or packages...",
       send: "Send",
       waHandoffBarText: "Forward chat to WhatsApp Concierge",
       waHandoffBtn: "WhatsApp Concierge",
-      waPreMessage: "Hi Starplus Travels, I was chatting with Dinu about: ",
-      disclaimer: "Dinu is trained to assist with luxury travel and visa inquiries. Verify critical travel dates with our team.",
-      typingLabel: "Dinu is typing..."
+      waPreMessage: "Hi Star Plus Travel, I was chatting with Star Plus Concierge about: ",
+      disclaimer: "Star Plus Concierge is trained to assist with luxury travel and visa inquiries. Verify critical travel dates with our team.",
+      typingLabel: "Star Plus Concierge is typing..."
     },
     si: {
-      launcherText: "Ask Dinu",
-      launcherTooltip: "Ask Dinu",
-      brandPill: "Dinu — සංචාරක සහයක",
+      launcherText: "Ask Concierge",
+      launcherTooltip: "Ask Concierge",
+      brandPill: "Star Plus Concierge — සංචාරක සහයක",
+      dialogAriaLabel: "Star Plus Concierge — Travel Assistant Dialog",
+      closeLabel: "Close Star Plus Concierge",
       status: "ක්ෂණික සේවාව",
-      greetingTitle: "ආයුබෝවන්! මම Dinu",
-      greetingSubtitle: "ඔබගේ Star Plus Travel සහයකයා. අද ඔබගේ සංචාරය සැලසුම් කිරීමට මම කෙසේ සහය විය හැකිද?",
+      greetingTitle: "Star Plus Concierge",
+      greetingSubtitle: "ඔබගේ නිල Star Plus Travel සංචාරක සහ වීසා සහයක සේවාව. අද ඔබගේ සංචාරය සැලසුම් කිරීමට අප කෙසේ සහය විය හැකිද?",
       card1Title: "මට ලැබෙන සේවාවන් මොනවාද?",
       card1Sub: "සංචාරක සැලසුම්, වීසා සහ සුඛෝපභෝගී සේවාවන්",
       card1Query: "මට ලබාගත හැකි සේවාවන් මොනවාද?",
@@ -103,15 +107,63 @@
         { label: "Tabby 0% පොලී රහිත ගෙවීම්", query: "Tabby 0% පොලී රහිත ගෙවීම් පහසුකම ක්‍රියාත්මක වන්නේ කෙසේද?" },
         { label: "ගුවන් ප්‍රවේශපත්‍ර සහ ප්‍රවාහන", query: "ගුවන් ප්‍රවේශපත්‍ර සහ සුඛෝපභෝගී ප්‍රවාහන පහසුකම් සපයනවාද?" }
       ],
-      placeholder: "සංචාර, වීසා හෝ පැකේජ ගැන Dinu ගෙන් ඕනෑම දෙයක් අසන්න...",
+      placeholder: "සංචාර, වීසා හෝ පැකේජ ගැන අපගේ Concierge සේවාවෙන් ඕනෑම දෙයක් අසන්න...",
       send: "යවන්න",
       waHandoffBarText: "WhatsApp ඔස්සේ සාකච්ඡාව ඉදිරියට ගෙනයන්න",
       waHandoffBtn: "WhatsApp සහයක",
-      waPreMessage: "හෙලෝ Starplus Travels, මම Dinu සමග සාකච්ඡා කළෙමි: ",
-      disclaimer: "Dinu සුඛෝපභෝගී සංචාර සහ වීසා තොරතුරු සඳහා සකසා ඇත. නිශ්චිත සංචාරක දින අප කණ්ඩායම සමඟ තහවුරු කරගන්න.",
-      typingLabel: "Dinu පිළිතුර සකසමින් සිටී..."
+      waPreMessage: "හෙලෝ Star Plus Travel, මම Star Plus Concierge සමග සාකච්ඡා කළෙමි: ",
+      disclaimer: "Star Plus Concierge සුඛෝපභෝගී සංචාර සහ වීසා තොරතුරු සඳහා සකසා ඇත. නිශ්චිත සංචාරක දින අප කණ්ඩායම සමඟ තහවුරු කරගන්න.",
+      typingLabel: "Star Plus Concierge පිළිතුර සකසමින් සිටී..."
     }
   };
+
+  let badgeUidCounter = 0;
+
+  // Bespoke Dark (#0b1120) & 24k Luxury Gold Star Plus Travel Compass/Plane Emblem SVG
+  function renderConciergeBadgeSvg(uidSuffix, extraClass) {
+    const uid = uidSuffix || ('m' + (++badgeUidCounter));
+    const cls = extraClass ? ` ${extraClass}` : '';
+    return `
+      <svg class="sp-concierge-badge-svg${cls}" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Star Plus Concierge">
+        <defs>
+          <radialGradient id="spConcBg_${uid}" cx="35%" cy="28%" r="72%">
+            <stop offset="0%" stop-color="#172440"/>
+            <stop offset="58%" stop-color="#0b1120"/>
+            <stop offset="100%" stop-color="#060a14"/>
+          </radialGradient>
+          <linearGradient id="spConcGold_${uid}" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#FEF08A"/>
+            <stop offset="32%" stop-color="#F59E0B"/>
+            <stop offset="68%" stop-color="#D4AF37"/>
+            <stop offset="100%" stop-color="#B45309"/>
+          </linearGradient>
+          <linearGradient id="spConcPlane_${uid}" x1="18" y1="44" x2="46" y2="16" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#D97706"/>
+            <stop offset="48%" stop-color="#FBBF24"/>
+            <stop offset="100%" stop-color="#FFFBEB"/>
+          </linearGradient>
+        </defs>
+        <!-- Deep Midnight #0b1120 Circular Medallion -->
+        <circle cx="32" cy="32" r="30.5" fill="url(#spConcBg_${uid})" stroke="url(#spConcGold_${uid})" stroke-width="2.2"/>
+        <!-- Inner Precision Compass Bezel & Cardinal Ticks -->
+        <circle cx="32" cy="32" r="24.5" stroke="url(#spConcGold_${uid})" stroke-width="0.9" stroke-opacity="0.45" stroke-dasharray="2.2 2.4"/>
+        <g stroke="url(#spConcGold_${uid})" stroke-width="1.4" stroke-linecap="round" opacity="0.8">
+          <line x1="32" y1="5.5" x2="32" y2="9"/>
+          <line x1="32" y1="55" x2="32" y2="58.5"/>
+          <line x1="5.5" y1="32" x2="9" y2="32"/>
+          <line x1="55" y1="32" x2="58.5" y2="32"/>
+        </g>
+        <!-- Subtle 4-Point Luxury Compass Rose Filigree -->
+        <path d="M32 13 L35 29 L51 32 L35 35 L32 51 L29 35 L13 32 L29 29 Z" fill="url(#spConcGold_${uid})" opacity="0.16"/>
+        <!-- Golden Flight Trajectory Swoosh -->
+        <path d="M15.5 43.5 C21 47.5, 31 46, 39.5 37.5" stroke="url(#spConcGold_${uid})" stroke-width="1.5" stroke-linecap="round" opacity="0.65"/>
+        <!-- Ascending Luxury Gold Executive Jet -->
+        <path d="M44.8 18.2 C45.7 17.3, 46.7 18.3, 45.8 19.2 L38.8 27.9 L43.4 40.8 L40.6 43.2 L34.1 32.6 L27.6 38.4 L28.4 43.3 L26.1 45.2 L23.5 39.9 L18.2 37.3 L20.1 35 L25 35.8 L30.8 29.3 L20.2 22.8 L22.6 20 L35.5 24.6 L44.8 18.2 Z" fill="url(#spConcPlane_${uid})"/>
+        <!-- Apex North Star Glint -->
+        <path d="M19 15.5 L20.1 18.4 L23 19.5 L20.1 20.6 L19 23.5 L17.9 20.6 L15 19.5 L17.9 18.4 Z" fill="#FEF08A"/>
+      </svg>
+    `.trim();
+  }
 
   // Helper to detect current site language
   function getActiveLanguage() {
@@ -149,14 +201,14 @@
     if (q.includes('what can you do') || q.includes('do for me') || q.includes('capabilities') || q.includes('සේවාවන් මොනවාද') || q.includes('කරන්න පුළුවන් මොනවද')) {
       if (lang === 'si') {
         return {
-          text: `ආයුබෝවන්! මම **Dinu**, ඔබගේ පුද්ගලික **Star Plus Travel සහයකයා** වෙමි. මට ඔබට පහත සේවාවන් ක්ෂණිකව ලබාදිය හැක:\n\n• **ශ්‍රී ලංකා පෞද්ගලික චාරිකා:** තරු 4/5 හෝටල්, කැපවූ රියදුරු-මඟපෙන්වන්නන් සහ සුවිශේෂී මාර්ග (සීගිරිය, නුවරඑළිය, ඇල්ල, යාල).\n• **UAE සංචාරක වීසා (දින 30/60):** පැය 24–48 කින් කඩිනම් නිකුත් කිරීම සහ සහතික කළ අනුමැතිය.\n• **සුවිශේෂී සංචාරක සැලසුම් (Custom Itineraries):** ඔබගේ කැමැත්ත සහ අයවැය අනුව විනාඩි 5කින් සැලසුම් කිරීම.\n• **ගුවන් ප්‍රවේශපත්‍ර & VIP ප්‍රවාහන:** ඩුබායි සහ කොළඹ ගුවන් තොටුපළ VIP පිළිගැනීම් සහ සුඛෝපභෝගී මෝටර් රථ.\n• **0% Tabby පහසුකම:** ඕනෑම මුදලක් පොලී රහිතව මාස 4ක කොටස් වශයෙන් ගෙවීමේ හැකියාව.\n\nඅද ඔබගේ සැලසුම් ආරම්භ කිරීමට කැමතිද?`,
+          text: `ආයුබෝවන්! **Star Plus Concierge** වෙත සාදරයෙන් පිළිගනිමු. ඔබට පහත සේවාවන් ක්ෂණිකව ලබාදිය හැක:\n\n• **ශ්‍රී ලංකා පෞද්ගලික චාරිකා:** තරු 4/5 හෝටල්, කැපවූ රියදුරු-මඟපෙන්වන්නන් සහ සුවිශේෂී මාර්ග (සීගිරිය, නුවරඑළිය, ඇල්ල, යාල).\n• **UAE සංචාරක වීසා (දින 30/60):** පැය 24–48 කින් කඩිනම් නිකුත් කිරීම සහ සහතික කළ අනුමැතිය.\n• **සුවිශේෂී සංචාරක සැලසුම් (Custom Itineraries):** ඔබගේ කැමැත්ත සහ අයවැය අනුව විනාඩි 5කින් සැලසුම් කිරීම.\n• **ගුවන් ප්‍රවේශපත්‍ර & VIP ප්‍රවාහන:** ඩුබායි සහ කොළඹ ගුවන් තොටුපළ VIP පිළිගැනීම් සහ සුඛෝපභෝගී මෝටර් රථ.\n• **0% Tabby පහසුකම:** ඕනෑම මුදලක් පොලී රහිතව මාස 4ක කොටස් වශයෙන් ගෙවීමේ හැකියාව.\n\nඅද ඔබගේ සැලසුම් ආරම්භ කිරීමට කැමතිද?`,
           actionLabel: "සියලුම පැකේජ බලන්න",
           actionUrl: "/packages.html",
           handoffTopic: "Starplus Services Overview"
         };
       }
       return {
-        text: `Hi! I'm **Dinu**, your dedicated **Star Plus Travel assistant**, here to curate seamless, end-to-end travel experiences:\n\n• **Curated Sri Lanka Circuits:** Private multi-day journeys featuring boutique 4/5★ resorts, personal chauffeur-guides, scenic highland trains, and Yala wildlife safaris.\n• **Official UAE Tourist Visas:** Rapid 30-Day & 60-Day visit permits with 24–48hr turnaround and zero paperwork friction.\n• **Bespoke Itinerary Planning:** 100% tailor-made day-by-day luxury routes built around your pace, dates, and party size.\n• **VIP Airport & Flight Logistics:** Worldwide airline ticketing and premium executive transfers in Dubai (DXB) and Colombo (BIA).\n• **Flexible 0% Tabby Financing:** Split holiday packages or visa fees into 4 interest-free monthly installments.\n\nHow would you like to begin your journey today?`,
+        text: `Welcome to **Star Plus Concierge**, your dedicated **Star Plus Travel & Tourism** assistant for seamless, end-to-end travel experiences:\n\n• **Curated Sri Lanka Circuits:** Private multi-day journeys featuring boutique 4/5★ resorts, personal chauffeur-guides, scenic highland trains, and Yala wildlife safaris.\n• **Official UAE Tourist Visas:** Rapid 30-Day & 60-Day visit permits with 24–48hr turnaround and zero paperwork friction.\n• **Bespoke Itinerary Planning:** 100% tailor-made day-by-day luxury routes built around your pace, dates, and party size.\n• **VIP Airport & Flight Logistics:** Worldwide airline ticketing and premium executive transfers in Dubai (DXB) and Colombo (BIA).\n• **Flexible 0% Tabby Financing:** Split holiday packages or visa fees into 4 interest-free monthly installments.\n\nHow would you like to begin your journey today?`,
         actionLabel: "Explore Premier Packages",
         actionUrl: "/packages.html",
         handoffTopic: "Starplus Services Overview"
@@ -334,13 +386,13 @@
     launcher.className = 'starplus-assistant-launcher';
     launcher.setAttribute('role', 'button');
     launcher.setAttribute('tabindex', '0');
-    launcher.setAttribute('aria-label', 'Ask Dinu');
-    launcher.setAttribute('title', 'Ask Dinu');
+    launcher.setAttribute('aria-label', t.launcherText);
+    launcher.setAttribute('title', t.launcherText);
     launcher.setAttribute('data-tooltip', t.launcherText);
     launcher.innerHTML = `
       <div class="dinu-float-stage">
         <span class="dinu-launcher-pulse-ring" aria-hidden="true"></span>
-        <img src="/assets/images/dinu-ai-avatar.png" alt="Ask Dinu — Star Plus Travel Assistant" class="dinu-avatar-img" width="58" height="58" loading="eager" decoding="async" />
+        ${renderConciergeBadgeSvg('launcher', 'dinu-avatar-img')}
         <span class="tamm-online-dot" aria-hidden="true"></span>
       </div>
     `;
@@ -353,7 +405,7 @@
     panel.setAttribute('aria-hidden', 'true');
     panel.setAttribute('inert', '');
     panel.inert = true;
-    panel.setAttribute('aria-label', 'Dinu — Travel Assistant Dialog');
+    panel.setAttribute('aria-label', t.dialogAriaLabel);
     panel.innerHTML = `
       <!-- Top Bar with Close Button (✕) -->
       <div class="concierge-top-bar flex items-center justify-between px-4 py-3 border-b select-none flex-shrink-0">
@@ -366,8 +418,8 @@
         <button 
           type="button" 
           id="assistantMinimizeBtn" 
-          aria-label="Close Dinu" 
-          title="Close Dinu"
+          aria-label="${t.closeLabel}" 
+          title="${t.closeLabel}"
           class="w-8 h-8 rounded-full bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition-all border border-slate-700/50 hover:scale-105 active:scale-95 cursor-pointer"
         >
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -379,11 +431,11 @@
       <!-- Main Scroll Body: Hero, Cards & Chat Stream -->
       <div id="assistantBody" class="starplus-assistant-body">
         
-        <!-- Hero Section: Centered Dinu Avatar & Large Typography -->
+        <!-- Hero Section: Centered Star Plus Concierge Emblem & Large Typography -->
         <div id="assistantHero" class="text-center pt-1 select-none">
           <div class="tamm-hero-orb-wrap">
             <div class="tamm-hero-orb">
-              <img src="/assets/images/dinu-ai-avatar.png" alt="Dinu — Travel Assistant" class="dinu-hero-avatar-img" width="68" height="68" decoding="async" />
+              ${renderConciergeBadgeSvg('hero', 'dinu-hero-avatar-img')}
               <span class="tamm-hero-online-dot" aria-hidden="true"></span>
             </div>
           </div>
@@ -454,7 +506,7 @@
         <!-- Typing Indicator -->
         <div id="assistantTyping" class="py-1 hidden">
           <div class="flex items-center gap-2.5">
-            <img src="/assets/images/dinu-ai-avatar.png" alt="Dinu" class="w-7 h-7 rounded-full object-cover flex-shrink-0 shadow-sm" width="28" height="28" decoding="async" />
+            <div class="w-7 h-7 rounded-full flex-shrink-0 shadow-sm">${renderConciergeBadgeSvg('typing', 'w-7 h-7')}</div>
             <div class="starplus-typing-indicator">
               <span></span>
               <span></span>
@@ -473,7 +525,7 @@
         </div>
         <a 
           id="assistantWaHandoffLink"
-          href="https://wa.me/${CONFIG.phone}?text=${encodeURIComponent('Hi Starplus Travels, I was chatting with Dinu and would like to speak to a specialist.')}"
+          href="https://wa.me/${CONFIG.phone}?text=${encodeURIComponent('Hi Star Plus Travel, I was chatting with Star Plus Concierge and would like to speak to a specialist.')}"
           target="_blank"
           rel="noopener noreferrer"
           class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#25D366]/15 hover:bg-[#25D366]/25 text-[#25D366] text-xs font-bold border border-[#25D366]/35 transition-all flex-shrink-0"
@@ -727,6 +779,17 @@
     const brandPill = document.getElementById('assistantBrandPill');
     if (brandPill) brandPill.textContent = t.brandPill;
 
+    const panel = document.getElementById('starplusAssistantPanel');
+    if (panel && t.dialogAriaLabel) {
+      panel.setAttribute('aria-label', t.dialogAriaLabel);
+    }
+
+    const minBtn = document.getElementById('assistantMinimizeBtn');
+    if (minBtn && t.closeLabel) {
+      minBtn.setAttribute('aria-label', t.closeLabel);
+      minBtn.setAttribute('title', t.closeLabel);
+    }
+
     const greetingTitle = document.getElementById('assistantGreetingTitle');
     if (greetingTitle) greetingTitle.textContent = t.greetingTitle;
 
@@ -829,7 +892,7 @@
       const showFooter = !opts.isSmallTalk || Boolean(action);
 
       bubble.innerHTML = `
-        <img src="/assets/images/dinu-ai-avatar.png" alt="Dinu" class="w-8 h-8 rounded-full object-cover flex-shrink-0 shadow-md" width="32" height="32" decoding="async" />
+        <div class="w-8 h-8 rounded-full flex-shrink-0 shadow-md">${renderConciergeBadgeSvg('', 'w-8 h-8')}</div>
         <div class="assistant-bot-bubble rounded-2xl rounded-tl-sm p-3.5 text-xs sm:text-sm shadow-lg leading-relaxed flex-1 min-w-0">
           <div class="space-y-2 assistant-markdown-text">${formatMarkdown(text)}</div>
           <div class="assistant-inline-chips flex flex-wrap gap-1.5 mt-2.5 empty:hidden"></div>
