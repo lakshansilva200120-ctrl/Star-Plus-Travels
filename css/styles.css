@@ -581,6 +581,41 @@ header a[aria-label="Star Plus Travel & Tourism LLC Home"]:hover,
   transform: scale(1.02);
 }
 
+/* Non-intrusive Seasonal Logo Wrapper (#starplus-logo-stage) — zero layout shift */
+#starplus-logo-stage {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  overflow: visible;
+  line-height: 0;
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.header-brand-wrap:hover #starplus-logo-stage {
+  transform: scale(1.02);
+}
+
+.header-brand-wrap:hover #starplus-logo-stage #brandHeaderLogo,
+#starplus-logo-stage #brandHeaderLogo:hover {
+  transform: none;
+}
+
+.sp-logo-festival-accessory {
+  position: absolute;
+  pointer-events: none;
+  user-select: none;
+  z-index: 20;
+  overflow: visible;
+  display: block;
+  height: auto;
+}
+
+:root:not(.season-active) .sp-logo-festival-accessory,
+html:not(.season-active) .sp-logo-festival-accessory {
+  display: none !important;
+}
+
 /* Light Mode: Soft navy/slate shadow providing crisp contrast against light backgrounds */
 html.light #brandHeaderLogo,
 :root:not(.dark) #brandHeaderLogo,
