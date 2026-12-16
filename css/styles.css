@@ -5360,32 +5360,77 @@ html.light .dwell-subtext {
   }
 }
 
-@keyframes conciergeLiveIdle {
+/* GPU-accelerated 60fps natural breathing & friendly head-nod motion */
+@keyframes conciergeNod {
   0%, 100% {
-    transform: scale(1.06) translateY(0px) rotate(0deg);
-    filter: brightness(1) contrast(1.02);
+    transform: translate3d(0, 0, 0) scale(1.12) rotate(0deg);
   }
-  35% {
-    transform: scale(1.095) translateY(-1px) rotate(0.9deg);
-    filter: brightness(1.04) contrast(1.03);
+  22% {
+    transform: translate3d(0, -1px, 0) scale(1.135) rotate(1.3deg);
+  }
+  42% {
+    transform: translate3d(0, 0.6px, 0) scale(1.13) rotate(-0.8deg);
+  }
+  62% {
+    transform: translate3d(0, -0.5px, 0) scale(1.128) rotate(0.7deg);
+  }
+  80% {
+    transform: translate3d(0, 0, 0) scale(1.12) rotate(0deg);
+  }
+}
+
+/* Realistic wrist-pivot wave every 4 seconds (waves 0%-38%, rests 38%-100%) */
+@keyframes conciergeWave {
+  0%, 38%, 100% {
+    transform: rotate(0deg) scale(1);
+  }
+  6% {
+    transform: rotate(18deg) scale(1.06);
+  }
+  13% {
+    transform: rotate(-10deg) scale(1.06);
+  }
+  20% {
+    transform: rotate(16deg) scale(1.05);
+  }
+  27% {
+    transform: rotate(-7deg) scale(1.03);
+  }
+  33% {
+    transform: rotate(10deg) scale(1.02);
+  }
+}
+
+/* Immediate continuous wave on hover */
+@keyframes conciergeWaveHover {
+  0%, 100% {
+    transform: rotate(0deg) scale(1.08);
+  }
+  20% {
+    transform: rotate(20deg) scale(1.12);
+  }
+  45% {
+    transform: rotate(-11deg) scale(1.12);
   }
   70% {
-    transform: scale(1.08) translateY(-0.5px) rotate(-0.7deg);
-    filter: brightness(1.02) contrast(1.02);
+    transform: rotate(16deg) scale(1.1);
+  }
+  85% {
+    transform: rotate(-6deg) scale(1.08);
   }
 }
 
 .starplus-assistant-launcher {
-  width: 56px !important;
-  height: 56px !important;
+  width: 66px !important;
+  height: 66px !important;
   border-radius: 9999px !important;
   padding: 0 !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
   position: fixed !important;
-  right: 20px !important;
-  bottom: 88px !important; /* Clean spacing directly above WhatsApp widget */
+  right: 19px !important;
+  bottom: 92px !important; /* Cleanly centered directly above 56px WhatsApp widget */
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
@@ -5399,8 +5444,8 @@ html.light .dwell-subtext {
 
 .dinu-float-stage {
   position: relative;
-  width: 56px;
-  height: 56px;
+  width: 66px;
+  height: 66px;
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -5412,22 +5457,30 @@ html.light .dwell-subtext {
 
 @media (max-width: 640px) {
   .starplus-assistant-launcher {
-    width: 56px !important;
-    height: 56px !important;
+    right: 16px !important;
+    bottom: 90px !important;
+    width: 64px !important;
+    height: 64px !important;
+  }
+  .dinu-float-stage,
+  .sp-concierge-avatar-ring--launcher {
+    width: 64px !important;
+    height: 64px !important;
   }
 }
 
 .dinu-launcher-pulse-ring {
   position: absolute;
-  inset: -1px;
+  inset: -2px;
   border-radius: 50%;
-  border: 1.5px solid rgba(212, 175, 55, 0.7);
+  border: 1.5px solid rgba(212, 175, 55, 0.72);
   pointer-events: none;
   z-index: 0;
+  will-change: transform, opacity;
   animation: dinu-pulse-ring 2.8s cubic-bezier(0.24, 0, 0.38, 1) infinite;
 }
 
-/* Circular Gold-Ringed Human Concierge Avatar Frame (clips live <video> & portrait cleanly) */
+/* Circular Gold-Ringed Human Concierge Avatar Frame */
 .sp-concierge-avatar-ring {
   position: relative;
   z-index: 1;
@@ -5435,9 +5488,9 @@ html.light .dwell-subtext {
   height: 100%;
   border-radius: 50%;
   overflow: hidden;
-  border: 2px solid #d4af37;
+  border: 2.5px solid #d4af37;
   background: #0b1120;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45), inset 0 0 8px rgba(212, 175, 55, 0.22);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 14px rgba(212, 175, 55, 0.35);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -5446,49 +5499,67 @@ html.light .dwell-subtext {
 }
 
 .sp-concierge-avatar-ring--launcher {
-  width: 56px;
-  height: 56px;
+  width: 66px;
+  height: 66px;
 }
 
 .sp-concierge-avatar-ring--sm {
-  border-width: 1.5px;
+  border-width: 1.75px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35), 0 0 8px rgba(212, 175, 55, 0.22);
 }
 
-.sp-concierge-avatar-video {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  width: 100% !important;
-  height: 100% !important;
-  object-fit: cover !important;
-  border-radius: 50%;
-  display: block;
-  pointer-events: none;
-  background: transparent;
-  transform: scale(1.06);
-}
-
-.sp-concierge-avatar-fallback {
+.sp-concierge-avatar-img {
   position: relative;
   z-index: 1;
   width: 100% !important;
   height: 100% !important;
   aspect-ratio: 1 / 1;
   object-fit: cover !important;
+  object-position: center 18% !important;
   border-radius: 50% !important;
   display: block !important;
   pointer-events: none;
-  will-change: transform;
-  animation: conciergeLiveIdle 3.6s ease-in-out infinite;
+  transform: scale(1.12);
+  filter: contrast(1.06) brightness(1.06) saturate(1.08);
+  image-rendering: -webkit-optimize-contrast;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 
-.sp-concierge-avatar-ring.is-video-playing .sp-concierge-avatar-fallback {
-  animation: none;
-  opacity: 0;
+.sp-concierge-avatar-ring--launcher .sp-concierge-avatar-img {
+  will-change: transform;
+  animation: conciergeNod 4.2s ease-in-out infinite;
+}
+
+/* Bottom-left 24x24 dark/gold waving hand mini-badge (Muse AI style) */
+.sp-concierge-wave-badge {
+  position: absolute;
+  bottom: -2px;
+  left: -2px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #0b1120;
+  border: 1.5px solid #d4af37;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55), 0 0 8px rgba(212, 175, 55, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.sp-concierge-wave-hand {
+  display: inline-block;
+  font-size: 13px;
+  line-height: 1;
+  transform-origin: 70% 70%;
+  will-change: transform;
+  animation: conciergeWave 4s ease-in-out infinite;
 }
 
 .starplus-assistant-launcher:hover {
-  transform: translateY(-6px) scale(1.08) !important;
+  transform: translateY(-6px) scale(1.07) !important;
 }
 
 .starplus-assistant-launcher:hover .dinu-float-stage {
@@ -5496,18 +5567,36 @@ html.light .dwell-subtext {
 }
 
 .starplus-assistant-launcher:hover .sp-concierge-avatar-ring {
-  box-shadow: 0 0 18px rgba(245, 158, 11, 0.55), 0 0 10px rgba(6, 182, 212, 0.35);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), 0 0 20px rgba(212, 175, 55, 0.55), 0 0 10px rgba(6, 182, 212, 0.35);
+}
+
+.starplus-assistant-launcher:hover .sp-concierge-wave-hand {
+  animation: conciergeWaveHover 0.85s ease-in-out infinite;
 }
 
 .starplus-assistant-launcher:active {
   transform: translateY(-2px) scale(0.97) !important;
 }
 
+/* Stop all idle floating/nodding/waving motion while the chat window is open */
+body.dinu-chat-open .dinu-float-stage,
+body.dinu-chat-open .dinu-launcher-pulse-ring,
+body.dinu-chat-open .sp-concierge-avatar-img,
+body.dinu-chat-open .sp-concierge-wave-hand,
+body:has(#starplusAssistantPanel:not(.hidden)) .dinu-float-stage,
+body:has(#starplusAssistantPanel:not(.hidden)) .dinu-launcher-pulse-ring,
+body:has(#starplusAssistantPanel:not(.hidden)) .sp-concierge-avatar-img,
+body:has(#starplusAssistantPanel:not(.hidden)) .sp-concierge-wave-hand {
+  animation-play-state: paused !important;
+  animation: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .starplus-assistant-launcher,
   .dinu-float-stage,
   .dinu-launcher-pulse-ring,
-  .sp-concierge-avatar-fallback {
+  .sp-concierge-avatar-img,
+  .sp-concierge-wave-hand {
     animation: none !important;
     transition: none !important;
   }
@@ -5557,18 +5646,18 @@ html.light .dwell-subtext {
   flex-shrink: 0;
 }
 
-/* Position green online dot over top-right of circular avatar ring */
+/* Position green online dot cleanly anchored at top-right without overlapping face */
 .tamm-online-dot {
   position: absolute;
-  top: 0;
-  right: 0;
-  width: 13px;
-  height: 13px;
+  top: -1px;
+  right: -1px;
+  width: 14px;
+  height: 14px;
   background: #22c55e;
-  border: 2px solid #0b1428;
-  box-shadow: 0 0 0 1.5px #d4af37, 0 0 8px rgba(34, 197, 94, 0.75);
+  border: 2px solid #0b1120;
+  box-shadow: 0 0 0 1.5px #d4af37, 0 0 8px rgba(34, 197, 94, 0.8);
   border-radius: 50%;
-  z-index: 4;
+  z-index: 6;
   pointer-events: none;
 }
 
@@ -6019,10 +6108,10 @@ body:has(#starplusAssistantPanel:not(.hidden)) .whatsapp-floating {
 
 @media (max-width: 640px) {
   .starplus-assistant-launcher {
-    right: 20px !important;
-    bottom: 88px !important;
-    width: 56px !important;
-    height: 56px !important;
+    right: 16px !important;
+    bottom: 90px !important;
+    width: 64px !important;
+    height: 64px !important;
     padding: 0 !important;
   }
   .starplus-assistant-panel {

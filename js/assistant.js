@@ -117,28 +117,19 @@
     }
   };
 
-  const LIVE_AVATAR_VIDEO_SRC = '/assets/images/concierge-live-avatar.mp4';
-  const LIVE_AVATAR_POSTER_SRC = '/assets/images/dinu-ai-avatar.png';
+  const CONCIERGE_AVATAR_SRC = '/assets/images/dinu-ai-avatar.png';
 
   /**
-   * Renders the circular gold-bordered human concierge avatar (live looping <video> with
-   * automatic onerror fallback to dinu-ai-avatar.png + @keyframes conciergeLiveIdle).
+   * Renders the sharp, clearly framed circular human concierge portrait inside a gold ring.
    */
   function renderConciergeAvatar(options) {
     const opts = options || {};
     const ringCls = opts.ringClass ? ` ${opts.ringClass}` : '';
     const inlineStyle = opts.inlineStyle ? ` style="${opts.inlineStyle}"` : '';
-    const slotParam = opts.slot ? `?slot=${encodeURIComponent(opts.slot)}` : '';
-    const canTryVideo = opts.withVideo !== false && !(typeof window !== 'undefined' && window.__spConciergeVideoMissing);
-
-    const videoMarkup = canTryVideo
-      ? `<video src="${LIVE_AVATAR_VIDEO_SRC}${slotParam}" poster="${LIVE_AVATAR_POSTER_SRC}" autoplay loop muted playsinline preload="metadata" class="sp-concierge-avatar-video" aria-hidden="true" onloadeddata="if(this.parentElement)this.parentElement.classList.add('is-video-playing');var p=this.play&&this.play();if(p&&p.catch)p.catch(function(){});" onerror="window.__spConciergeVideoMissing=true;this.style.display='none';this.removeAttribute('src');if(this.parentElement)this.parentElement.classList.remove('is-video-playing');"></video>`
-      : '';
 
     return `
       <div class="sp-concierge-avatar-ring${ringCls}"${inlineStyle}>
-        ${videoMarkup}
-        <img src="${LIVE_AVATAR_POSTER_SRC}" alt="Star Plus Concierge" class="sp-concierge-avatar-fallback" decoding="async" />
+        <img src="${CONCIERGE_AVATAR_SRC}" alt="Star Plus Concierge" class="sp-concierge-avatar-img" decoding="async" />
       </div>
     `.trim();
   }
@@ -370,8 +361,11 @@
     launcher.innerHTML = `
       <div class="dinu-float-stage">
         <span class="dinu-launcher-pulse-ring" aria-hidden="true"></span>
-        ${renderConciergeAvatar({ ringClass: 'sp-concierge-avatar-ring--launcher', inlineStyle: 'width:56px;height:56px;border-radius:50%;overflow:hidden;border:2px solid #d4af37;', withVideo: true })}
+        ${renderConciergeAvatar({ ringClass: 'sp-concierge-avatar-ring--launcher', inlineStyle: 'width:66px;height:66px;border-radius:50%;overflow:hidden;border:2.5px solid #d4af37;' })}
         <span class="tamm-online-dot" aria-hidden="true"></span>
+        <span class="sp-concierge-wave-badge" aria-hidden="true">
+          <span class="sp-concierge-wave-hand">&#x1F44B;</span>
+        </span>
       </div>
     `;
 
