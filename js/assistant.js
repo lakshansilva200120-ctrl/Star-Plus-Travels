@@ -117,51 +117,29 @@
     }
   };
 
-  let badgeUidCounter = 0;
+  const LIVE_AVATAR_VIDEO_SRC = '/assets/images/concierge-live-avatar.mp4';
+  const LIVE_AVATAR_POSTER_SRC = '/assets/images/dinu-ai-avatar.png';
 
-  // Bespoke Dark (#0b1120) & 24k Luxury Gold Star Plus Travel Compass/Plane Emblem SVG
-  function renderConciergeBadgeSvg(uidSuffix, extraClass) {
-    const uid = uidSuffix || ('m' + (++badgeUidCounter));
-    const cls = extraClass ? ` ${extraClass}` : '';
+  /**
+   * Renders the circular gold-bordered human concierge avatar (live looping <video> with
+   * automatic onerror fallback to dinu-ai-avatar.png + @keyframes conciergeLiveIdle).
+   */
+  function renderConciergeAvatar(options) {
+    const opts = options || {};
+    const ringCls = opts.ringClass ? ` ${opts.ringClass}` : '';
+    const inlineStyle = opts.inlineStyle ? ` style="${opts.inlineStyle}"` : '';
+    const slotParam = opts.slot ? `?slot=${encodeURIComponent(opts.slot)}` : '';
+    const canTryVideo = opts.withVideo !== false && !(typeof window !== 'undefined' && window.__spConciergeVideoMissing);
+
+    const videoMarkup = canTryVideo
+      ? `<video src="${LIVE_AVATAR_VIDEO_SRC}${slotParam}" poster="${LIVE_AVATAR_POSTER_SRC}" autoplay loop muted playsinline preload="metadata" class="sp-concierge-avatar-video" aria-hidden="true" onloadeddata="if(this.parentElement)this.parentElement.classList.add('is-video-playing');var p=this.play&&this.play();if(p&&p.catch)p.catch(function(){});" onerror="window.__spConciergeVideoMissing=true;this.style.display='none';this.removeAttribute('src');if(this.parentElement)this.parentElement.classList.remove('is-video-playing');"></video>`
+      : '';
+
     return `
-      <svg class="sp-concierge-badge-svg${cls}" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Star Plus Concierge">
-        <defs>
-          <radialGradient id="spConcBg_${uid}" cx="35%" cy="28%" r="72%">
-            <stop offset="0%" stop-color="#172440"/>
-            <stop offset="58%" stop-color="#0b1120"/>
-            <stop offset="100%" stop-color="#060a14"/>
-          </radialGradient>
-          <linearGradient id="spConcGold_${uid}" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#FEF08A"/>
-            <stop offset="32%" stop-color="#F59E0B"/>
-            <stop offset="68%" stop-color="#D4AF37"/>
-            <stop offset="100%" stop-color="#B45309"/>
-          </linearGradient>
-          <linearGradient id="spConcPlane_${uid}" x1="18" y1="44" x2="46" y2="16" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#D97706"/>
-            <stop offset="48%" stop-color="#FBBF24"/>
-            <stop offset="100%" stop-color="#FFFBEB"/>
-          </linearGradient>
-        </defs>
-        <!-- Deep Midnight #0b1120 Circular Medallion -->
-        <circle cx="32" cy="32" r="30.5" fill="url(#spConcBg_${uid})" stroke="url(#spConcGold_${uid})" stroke-width="2.2"/>
-        <!-- Inner Precision Compass Bezel & Cardinal Ticks -->
-        <circle cx="32" cy="32" r="24.5" stroke="url(#spConcGold_${uid})" stroke-width="0.9" stroke-opacity="0.45" stroke-dasharray="2.2 2.4"/>
-        <g stroke="url(#spConcGold_${uid})" stroke-width="1.4" stroke-linecap="round" opacity="0.8">
-          <line x1="32" y1="5.5" x2="32" y2="9"/>
-          <line x1="32" y1="55" x2="32" y2="58.5"/>
-          <line x1="5.5" y1="32" x2="9" y2="32"/>
-          <line x1="55" y1="32" x2="58.5" y2="32"/>
-        </g>
-        <!-- Subtle 4-Point Luxury Compass Rose Filigree -->
-        <path d="M32 13 L35 29 L51 32 L35 35 L32 51 L29 35 L13 32 L29 29 Z" fill="url(#spConcGold_${uid})" opacity="0.16"/>
-        <!-- Golden Flight Trajectory Swoosh -->
-        <path d="M15.5 43.5 C21 47.5, 31 46, 39.5 37.5" stroke="url(#spConcGold_${uid})" stroke-width="1.5" stroke-linecap="round" opacity="0.65"/>
-        <!-- Ascending Luxury Gold Executive Jet -->
-        <path d="M44.8 18.2 C45.7 17.3, 46.7 18.3, 45.8 19.2 L38.8 27.9 L43.4 40.8 L40.6 43.2 L34.1 32.6 L27.6 38.4 L28.4 43.3 L26.1 45.2 L23.5 39.9 L18.2 37.3 L20.1 35 L25 35.8 L30.8 29.3 L20.2 22.8 L22.6 20 L35.5 24.6 L44.8 18.2 Z" fill="url(#spConcPlane_${uid})"/>
-        <!-- Apex North Star Glint -->
-        <path d="M19 15.5 L20.1 18.4 L23 19.5 L20.1 20.6 L19 23.5 L17.9 20.6 L15 19.5 L17.9 18.4 Z" fill="#FEF08A"/>
-      </svg>
+      <div class="sp-concierge-avatar-ring${ringCls}"${inlineStyle}>
+        ${videoMarkup}
+        <img src="${LIVE_AVATAR_POSTER_SRC}" alt="Star Plus Concierge" class="sp-concierge-avatar-fallback" decoding="async" />
+      </div>
     `.trim();
   }
 
@@ -392,7 +370,7 @@
     launcher.innerHTML = `
       <div class="dinu-float-stage">
         <span class="dinu-launcher-pulse-ring" aria-hidden="true"></span>
-        ${renderConciergeBadgeSvg('launcher', 'dinu-avatar-img')}
+        ${renderConciergeAvatar({ ringClass: 'sp-concierge-avatar-ring--launcher', inlineStyle: 'width:56px;height:56px;border-radius:50%;overflow:hidden;border:2px solid #d4af37;', withVideo: true })}
         <span class="tamm-online-dot" aria-hidden="true"></span>
       </div>
     `;
@@ -407,11 +385,14 @@
     panel.inert = true;
     panel.setAttribute('aria-label', t.dialogAriaLabel);
     panel.innerHTML = `
-      <!-- Top Bar with Close Button (✕) -->
+      <!-- Top Bar with Live Concierge Avatar & Close Button (✕) -->
       <div class="concierge-top-bar flex items-center justify-between px-4 py-3 border-b select-none flex-shrink-0">
-        <div class="flex items-center gap-2">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span id="assistantBrandPill" class="text-[11px] font-bold tracking-widest text-amber-500 dark:text-amber-300 uppercase">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="relative w-7 h-7 flex-shrink-0">
+            ${renderConciergeAvatar({ ringClass: 'sp-concierge-avatar-ring--sm w-7 h-7', slot: 'header', withVideo: true })}
+            <span class="w-2 h-2 rounded-full bg-emerald-400 border border-[#0b1120] absolute top-0 right-0 z-10"></span>
+          </div>
+          <span id="assistantBrandPill" class="text-[11px] font-bold tracking-widest text-amber-500 dark:text-amber-300 uppercase truncate">
             ${t.brandPill}
           </span>
         </div>
@@ -431,11 +412,11 @@
       <!-- Main Scroll Body: Hero, Cards & Chat Stream -->
       <div id="assistantBody" class="starplus-assistant-body">
         
-        <!-- Hero Section: Centered Star Plus Concierge Emblem & Large Typography -->
+        <!-- Hero Section: Centered Live Concierge Portrait & Large Typography -->
         <div id="assistantHero" class="text-center pt-1 select-none">
           <div class="tamm-hero-orb-wrap">
             <div class="tamm-hero-orb">
-              ${renderConciergeBadgeSvg('hero', 'dinu-hero-avatar-img')}
+              ${renderConciergeAvatar({ ringClass: 'w-full h-full', slot: 'hero', withVideo: true })}
               <span class="tamm-hero-online-dot" aria-hidden="true"></span>
             </div>
           </div>
@@ -506,7 +487,7 @@
         <!-- Typing Indicator -->
         <div id="assistantTyping" class="py-1 hidden">
           <div class="flex items-center gap-2.5">
-            <div class="w-7 h-7 rounded-full flex-shrink-0 shadow-sm">${renderConciergeBadgeSvg('typing', 'w-7 h-7')}</div>
+            <div class="w-7 h-7 rounded-full flex-shrink-0 shadow-sm">${renderConciergeAvatar({ ringClass: 'sp-concierge-avatar-ring--sm w-7 h-7', withVideo: false })}</div>
             <div class="starplus-typing-indicator">
               <span></span>
               <span></span>
@@ -892,7 +873,7 @@
       const showFooter = !opts.isSmallTalk || Boolean(action);
 
       bubble.innerHTML = `
-        <div class="w-8 h-8 rounded-full flex-shrink-0 shadow-md">${renderConciergeBadgeSvg('', 'w-8 h-8')}</div>
+        <div class="w-8 h-8 rounded-full flex-shrink-0 shadow-md">${renderConciergeAvatar({ ringClass: 'sp-concierge-avatar-ring--sm w-8 h-8', slot: 'bubble-' + Date.now(), withVideo: true })}</div>
         <div class="assistant-bot-bubble rounded-2xl rounded-tl-sm p-3.5 text-xs sm:text-sm shadow-lg leading-relaxed flex-1 min-w-0">
           <div class="space-y-2 assistant-markdown-text">${formatMarkdown(text)}</div>
           <div class="assistant-inline-chips flex flex-wrap gap-1.5 mt-2.5 empty:hidden"></div>

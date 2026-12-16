@@ -5360,9 +5360,24 @@ html.light .dwell-subtext {
   }
 }
 
+@keyframes conciergeLiveIdle {
+  0%, 100% {
+    transform: scale(1.06) translateY(0px) rotate(0deg);
+    filter: brightness(1) contrast(1.02);
+  }
+  35% {
+    transform: scale(1.095) translateY(-1px) rotate(0.9deg);
+    filter: brightness(1.04) contrast(1.03);
+  }
+  70% {
+    transform: scale(1.08) translateY(-0.5px) rotate(-0.7deg);
+    filter: brightness(1.02) contrast(1.02);
+  }
+}
+
 .starplus-assistant-launcher {
-  width: 58px !important;
-  height: 58px !important;
+  width: 56px !important;
+  height: 56px !important;
   border-radius: 9999px !important;
   padding: 0 !important;
   display: flex !important;
@@ -5384,12 +5399,13 @@ html.light .dwell-subtext {
 
 .dinu-float-stage {
   position: relative;
-  width: 100%;
-  height: 100%;
+  width: 56px;
+  height: 56px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: visible;
   will-change: transform;
   animation: assistantFloat 3.2s ease-in-out infinite;
 }
@@ -5403,33 +5419,72 @@ html.light .dwell-subtext {
 
 .dinu-launcher-pulse-ring {
   position: absolute;
-  inset: 1px;
+  inset: -1px;
   border-radius: 50%;
-  border: 1.5px solid rgba(245, 158, 11, 0.65);
+  border: 1.5px solid rgba(212, 175, 55, 0.7);
   pointer-events: none;
   z-index: 0;
   animation: dinu-pulse-ring 2.8s cubic-bezier(0.24, 0, 0.38, 1) infinite;
 }
 
-.sp-concierge-badge-svg {
+/* Circular Gold-Ringed Human Concierge Avatar Frame (clips live <video> & portrait cleanly) */
+.sp-concierge-avatar-ring {
+  position: relative;
+  z-index: 1;
   width: 100%;
   height: 100%;
-  display: block;
   border-radius: 50%;
-  pointer-events: none;
+  overflow: hidden;
+  border: 2px solid #d4af37;
+  background: #0b1120;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45), inset 0 0 8px rgba(212, 175, 55, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
+  box-sizing: border-box;
 }
 
-.dinu-avatar-img {
+.sp-concierge-avatar-ring--launcher {
+  width: 56px;
+  height: 56px;
+}
+
+.sp-concierge-avatar-ring--sm {
+  border-width: 1.5px;
+}
+
+.sp-concierge-avatar-video {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  border-radius: 50%;
+  display: block;
+  pointer-events: none;
+  background: transparent;
+  transform: scale(1.06);
+}
+
+.sp-concierge-avatar-fallback {
   position: relative;
   z-index: 1;
   width: 100% !important;
   height: 100% !important;
   aspect-ratio: 1 / 1;
+  object-fit: cover !important;
   border-radius: 50% !important;
   display: block !important;
   pointer-events: none;
-  transition: filter 0.3s ease !important;
+  will-change: transform;
+  animation: conciergeLiveIdle 3.6s ease-in-out infinite;
+}
+
+.sp-concierge-avatar-ring.is-video-playing .sp-concierge-avatar-fallback {
+  animation: none;
+  opacity: 0;
 }
 
 .starplus-assistant-launcher:hover {
@@ -5440,8 +5495,8 @@ html.light .dwell-subtext {
   animation-play-state: paused;
 }
 
-.starplus-assistant-launcher:hover .dinu-avatar-img {
-  filter: drop-shadow(0 0 16px rgba(245, 158, 11, 0.55)) drop-shadow(0 0 10px rgba(6, 182, 212, 0.4));
+.starplus-assistant-launcher:hover .sp-concierge-avatar-ring {
+  box-shadow: 0 0 18px rgba(245, 158, 11, 0.55), 0 0 10px rgba(6, 182, 212, 0.35);
 }
 
 .starplus-assistant-launcher:active {
@@ -5451,7 +5506,8 @@ html.light .dwell-subtext {
 @media (prefers-reduced-motion: reduce) {
   .starplus-assistant-launcher,
   .dinu-float-stage,
-  .dinu-launcher-pulse-ring {
+  .dinu-launcher-pulse-ring,
+  .sp-concierge-avatar-fallback {
     animation: none !important;
     transition: none !important;
   }
@@ -5496,23 +5552,23 @@ html.light .dwell-subtext {
   width: 32px !important;
   height: 32px !important;
   border-radius: 50% !important;
-  background: radial-gradient(circle at 35% 30%, #16223b 0%, #0b1120 75%);
+  background: url('/assets/images/dinu-ai-avatar.png') center / cover no-repeat;
   border: 1.5px solid #d4af37;
   flex-shrink: 0;
 }
 
-/* Position green online dot naturally on top-right of Dinu's gold frame */
+/* Position green online dot over top-right of circular avatar ring */
 .tamm-online-dot {
   position: absolute;
-  top: 3px;
-  right: 3px;
+  top: 0;
+  right: 0;
   width: 13px;
   height: 13px;
   background: #22c55e;
   border: 2px solid #0b1428;
-  box-shadow: 0 0 0 1.5px #d4af37, 0 0 8px rgba(34, 197, 94, 0.7);
+  box-shadow: 0 0 0 1.5px #d4af37, 0 0 8px rgba(34, 197, 94, 0.75);
   border-radius: 50%;
-  z-index: 3;
+  z-index: 4;
   pointer-events: none;
 }
 
@@ -5669,15 +5725,15 @@ html.light .starplus-assistant-panel {
 
 .tamm-hero-online-dot {
   position: absolute;
-  top: 3px;
-  right: 3px;
-  width: 13px;
-  height: 13px;
+  top: 0;
+  right: 0;
+  width: 14px;
+  height: 14px;
   background: #22c55e;
   border: 2px solid #0b1428;
-  box-shadow: 0 0 0 1.5px #d4af37, 0 0 8px rgba(34, 197, 94, 0.7);
+  box-shadow: 0 0 0 1.5px #d4af37, 0 0 8px rgba(34, 197, 94, 0.75);
   border-radius: 50%;
-  z-index: 2;
+  z-index: 4;
 }
 
 .tamm-hero-orb::before {
