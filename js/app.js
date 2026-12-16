@@ -3684,27 +3684,47 @@ function toggleFaq(btn) {
 // Mobile Menu Toggle & Backdrop Helpers
 let _mobileMenuDebounce = 0;
 
+function ensureMobileMenuMountedOnBody() {
+  const menu = document.getElementById('mobileMenu');
+  if (menu && menu.parentElement !== document.body) {
+    document.body.appendChild(menu);
+  }
+  return menu;
+}
+
 function getOrCreateMobileMenuBackdrop() {
   let backdrop = document.getElementById('mobileMenuBackdrop');
   if (!backdrop) {
     backdrop = document.createElement('div');
     backdrop.id = 'mobileMenuBackdrop';
-    backdrop.className = 'fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-40 hidden lg:hidden transition-opacity duration-300';
+    backdrop.className = 'fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-[9998] hidden lg:hidden transition-opacity duration-300';
     backdrop.setAttribute('aria-hidden', 'true');
-    const header = document.getElementById('mainHeader') || document.querySelector('header');
-    if (header && header.parentNode) {
-      header.parentNode.insertBefore(backdrop, header);
-    } else {
-      document.body.appendChild(backdrop);
-    }
+    backdrop.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      closeMobileMenu();
+    });
+    document.body.appendChild(backdrop);
+  } else if (backdrop.parentElement !== document.body) {
+    document.body.appendChild(backdrop);
   }
   return backdrop;
+}
+
+function lockMobileMenuScroll(shouldLock) {
+  if (shouldLock) {
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+  } else {
+    document.body.style.overflow = '';
+    document.documentElement.style.overflow = '';
+  }
 }
 
 function closeMobileMenu() {
   const menu = document.getElementById('mobileMenu');
   if (menu) {
     menu.classList.add('hidden');
+    menu.setAttribute('aria-hidden', 'true');
   }
 
   const btn = document.getElementById('mobileMenuBtn');
@@ -3718,7 +3738,7 @@ function closeMobileMenu() {
   if (backdrop) {
     backdrop.classList.add('hidden');
   }
-  document.body.style.overflow = '';
+  lockMobileMenuScroll(false);
 
   const header = document.getElementById('mainHeader') || document.querySelector('header');
   if (header) {
@@ -3733,7 +3753,7 @@ window.closeMobileMenu = closeMobileMenu;
 function toggleMobileMenu(e) {
   if (e) {
     if (e.stopPropagation) e.stopPropagation();
-    if (e.target && e.target.tagName !== 'A' && e.preventDefault) {
+    if (e.target && e.target.tagName !== 'A' && !e.target.closest('a') && e.preventDefault) {
       e.preventDefault();
     }
   }
@@ -3742,14 +3762,18 @@ function toggleMobileMenu(e) {
   if (now - _mobileMenuDebounce < 160) return; // Debounce rapid multi-triggers
   _mobileMenuDebounce = now;
 
-  const menu = document.getElementById('mobileMenu');
+  const backdrop = getOrCreateMobileMenuBackdrop();
+  const menu = ensureMobileMenuMountedOnBody();
   if (!menu) return;
 
   const willBeOpen = menu.classList.contains('hidden');
   if (willBeOpen) {
     menu.classList.remove('hidden');
+    menu.setAttribute('aria-hidden', 'false');
+    menu.scrollTop = 0;
   } else {
     menu.classList.add('hidden');
+    menu.setAttribute('aria-hidden', 'true');
   }
 
   const btn = document.getElementById('mobileMenuBtn');
@@ -3761,16 +3785,14 @@ function toggleMobileMenu(e) {
     }
   }
 
-  const backdrop = getOrCreateMobileMenuBackdrop();
   if (backdrop) {
     if (willBeOpen) {
       backdrop.classList.remove('hidden');
-      document.body.style.overflow = 'hidden';
     } else {
       backdrop.classList.add('hidden');
-      document.body.style.overflow = '';
     }
   }
+  lockMobileMenuScroll(willBeOpen);
 
   const header = document.getElementById('mainHeader') || document.querySelector('header');
   if (header) {
@@ -3787,7 +3809,7 @@ function toggleMobileMenu(e) {
 window.toggleMobileMenu = toggleMobileMenu;
 
 function openMobileMenu() {
-  const menu = document.getElementById('mobileMenu');
+  const menu = ensureMobileMenuMountedOnBody();
   if (!menu || !menu.classList.contains('hidden')) return;
   toggleMobileMenu();
 }
@@ -4770,8 +4792,9 @@ function initApp() {
     updateHeaderScroll();
   } catch (e) {}
 
-  // Mobile menu button listener
+  // Mobile menu button listener & body-level mounting
   try {
+    ensureMobileMenuMountedOnBody();
     const mobileBtn = document.getElementById('mobileMenuBtn');
     if (mobileBtn) {
       mobileBtn.setAttribute('aria-expanded', 'false');

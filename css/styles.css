@@ -4,7 +4,7 @@
 /* Global Viewport Containment & Smooth Scrolling */
 html, body {
   max-width: 100vw;
-  overflow-x: hidden;
+  overflow-x: clip;
   box-sizing: border-box;
 }
 
@@ -61,16 +61,82 @@ html.lang-si .nav-link {
   }
 }
 
-/* Mobile Menu Drawer Layout (Full responsiveness, safe-area inset & Sinhala harmony) */
+/* Mobile Menu Drawer Layout (Viewport-fixed full-screen overlay, safe-area inset & Sinhala harmony) */
+#mobileMenuBackdrop {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100% !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  z-index: 9998 !important;
+}
+
+#mobileMenuBackdrop.hidden {
+  display: none !important;
+}
+
 #mobileMenu {
-  max-height: calc(100vh - 4rem);
-  overflow-y: auto;
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100% !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  z-index: 9999 !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  overscroll-behavior: contain !important;
   -webkit-overflow-scrolling: touch;
+  padding-top: 0 !important;
   padding-bottom: max(5.5rem, calc(4.5rem + env(safe-area-inset-bottom, 2rem))) !important;
+}
+
+#mobileMenu.hidden {
+  display: none !important;
+}
+
+@media (min-width: 1024px) {
+  #mobileMenu,
+  #mobileMenuBackdrop {
+    display: none !important;
+  }
+}
+
+#mobileMenu .mobile-menu-top-bar {
+  position: -webkit-sticky !important;
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 30 !important;
+  margin-left: -1.25rem;
+  margin-right: -1.25rem;
+  padding: max(0.875rem, env(safe-area-inset-top, 0.875rem)) 1.25rem 0.75rem 1.25rem;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+@media (min-width: 640px) {
+  #mobileMenu .mobile-menu-top-bar {
+    margin-left: -1.5rem;
+    margin-right: -1.5rem;
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
 }
 
 #mobileMenu nav {
   gap: 0 !important;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: none !important;
+  border-bottom: none !important;
+  box-shadow: none !important;
 }
 
 #mobileMenu nav a {
@@ -1303,16 +1369,28 @@ html.light #mobileMenuBtn:hover,
 
 html.light #mobileMenu,
 :root:not(.dark) #mobileMenu {
-  background: rgba(255, 255, 255, 0.80) !important;
+  background: rgba(255, 255, 255, 0.96) !important;
   border-bottom: 1px solid rgba(226, 232, 240, 0.7) !important;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.03) !important;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04) !important;
+}
+
+html.light #mobileMenu .mobile-menu-top-bar,
+:root:not(.dark) #mobileMenu .mobile-menu-top-bar {
+  background: rgba(255, 255, 255, 0.95) !important;
+  border-bottom: 1px solid rgba(226, 232, 240, 0.85) !important;
 }
 
 html.dark #mobileMenu,
 :root.dark #mobileMenu {
-  background: rgba(7, 14, 23, 0.80) !important;
+  background: rgba(7, 14, 23, 0.97) !important;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.4) !important;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.55), 0 8px 10px -6px rgba(0, 0, 0, 0.45) !important;
+}
+
+html.dark #mobileMenu .mobile-menu-top-bar,
+:root.dark #mobileMenu .mobile-menu-top-bar {
+  background: rgba(7, 14, 23, 0.95) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
 }
 
 html.light #mobileMenu nav,
