@@ -25,11 +25,11 @@
   <!-- Font Awesome 6 Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
-  <!-- Leaflet.js Interactive Map CSS (100% Free, Zero API Key) -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
-
   <!-- Custom Styles -->
   <link rel="stylesheet" href="css/styles.css?v=6.3.7">
+
+  <!-- Leaflet.js Interactive Map CSS (Local Same-Origin Bundle — Zero API Key, Zero CDN Block) -->
+  <link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css?v=1.9.4">
 
   <style>
     body.security-hub-body {
@@ -61,17 +61,32 @@
     }
 
     /* Leaflet Dark & Gold Theme Overrides */
-    #securitySessionsMap {
-      width: 100%;
-      height: 410px;
-      background: #070c17;
-      border-radius: 1rem;
+    #security-map {
+      min-height: 360px !important;
+      height: 360px !important;
+      width: 100% !important;
+      border-radius: 12px !important;
+      background: #0b1120;
+      position: relative;
+      display: block;
       z-index: 10;
     }
-    @media (max-width: 640px) {
-      #securitySessionsMap {
-        height: 310px;
-      }
+
+    /* Prevent global img { max-width: 100% } rules from collapsing 256x256 map tiles */
+    #security-map img,
+    .leaflet-container img,
+    .leaflet-container img.leaflet-tile {
+      max-width: none !important;
+      max-height: none !important;
+    }
+
+    /* Dark filter fallback if standard OpenStreetMap tiles are used when Carto CDN is unreachable */
+    #security-map.osm-dark-fallback .leaflet-tile-pane {
+      filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%);
+    }
+
+    .session-row-selected {
+      background: rgba(212, 175, 55, 0.12) !important;
     }
 
     .leaflet-container {
@@ -273,7 +288,7 @@
   <!-- =========================================================================
        2. PROTECTED SECURITY & ACTIVE SESSIONS CONSOLE
        ========================================================================= -->
-  <div id="securityDashboard" class="hidden flex-1 flex flex-col">
+  <div id="securityDashboard" class="hidden w-full min-h-screen" style="display: none;">
     <!-- Top Header -->
     <header class="sticky top-0 z-40 bg-[#0b1120]/92 backdrop-blur-xl border-b border-amber-500/20 px-4 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
@@ -400,11 +415,15 @@
           </div>
         </div>
 
-        <div class="relative rounded-2xl overflow-hidden border border-slate-800/90">
-          <div id="securitySessionsMap" aria-label="Interactive map of recent admin login locations"></div>
-          <div id="mapNoCoordsNotice" class="hidden absolute bottom-3 left-3 z-[25] px-3 py-1.5 rounded-lg bg-[#0b1120]/90 border border-amber-500/35 text-[11px] text-slate-300 shadow-lg pointer-events-none">
-            <i class="fa-solid fa-laptop-code text-amber-400 mr-1"></i>
-            <span id="mapNoCoordsText">Local or private network sessions do not carry ISP latitude/longitude coordinates.</span>
+        <div class="relative rounded-xl overflow-hidden border border-slate-800/90">
+          <div
+            id="security-map"
+            style="min-height: 360px; height: 360px; width: 100%; border-radius: 12px;"
+            aria-label="Interactive map of recent admin login locations"
+          ></div>
+          <div id="mapNoCoordsNotice" class="hidden absolute bottom-3 left-3 z-[450] px-3 py-1.5 rounded-lg bg-[#0b1120]/92 border border-amber-500/35 text-[11px] text-slate-300 shadow-lg pointer-events-none">
+            <i class="fa-solid fa-location-crosshairs text-amber-400 mr-1"></i>
+            <span id="mapNoCoordsText">Showing fallback center (Dubai 25.2048, 55.2708) for sessions without ISP GeoIP coordinates.</span>
           </div>
         </div>
       </section>
@@ -454,8 +473,8 @@
     </footer>
   </div>
 
-  <!-- Leaflet.js Interactive Map Library (Free, Zero API Key) -->
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <!-- Leaflet.js Interactive Map Library (Local Same-Origin Bundle — Zero API Key) -->
+  <script src="assets/vendor/leaflet/leaflet.js?v=1.9.4"></script>
 
   <script>
     (function () {
@@ -479,9 +498,23 @@
       const refreshBtn = document.getElementById('refreshSessionsBtn');
       const sessionUserEl = document.getElementById('securitySessionUser');
 
+      const FALLBACK_DUBAI_COORDS = [25.2048, 55.2708];
+      const KNOWN_CITY_COORDS = {
+        'dubai': [25.2048, 55.2708],
+        'deira': [25.2659, 55.3064],
+        'abu dhabi': [24.4539, 54.3773],
+        'sharjah': [25.3463, 55.4209],
+        'ajman': [25.4052, 55.5136],
+        'colombo': [6.9271, 79.8612],
+        'kandy': [7.2906, 80.6337],
+        'galle': [6.0535, 80.2210],
+        'negombo': [7.2008, 79.8737]
+      };
+
       let leafletMap = null;
       let markersLayer = null;
       let markerBySessionId = {};
+      let mapResizeObserver = null;
 
       function escapeHtml(val) {
         return String(val === null || val === undefined ? '' : val)
@@ -516,12 +549,30 @@
         if (hasSignedSecurityToken(token)) {
           const savedUser = sessionStorage.getItem(SECURITY_USER_KEY) || 'Security Admin';
           if (sessionUserEl) sessionUserEl.textContent = savedUser;
-          authGate.classList.add('hidden');
-          dashboard.classList.remove('hidden');
-          initSecurityConsole(prefetchedSessions);
+
+          // 1. Hide login screen FIRST and make dashboard container visible (display: block)
+          if (authGate) {
+            authGate.classList.add('hidden');
+            authGate.style.display = 'none';
+          }
+          if (dashboard) {
+            dashboard.classList.remove('hidden');
+            dashboard.style.display = 'block';
+          }
+
+          // 2. Initialize Leaflet map ONLY AFTER dashboard container is visible in layout
+          window.requestAnimationFrame(() => {
+            initSecurityConsole(prefetchedSessions);
+          });
         } else {
-          authGate.classList.remove('hidden');
-          dashboard.classList.add('hidden');
+          if (dashboard) {
+            dashboard.classList.add('hidden');
+            dashboard.style.display = 'none';
+          }
+          if (authGate) {
+            authGate.classList.remove('hidden');
+            authGate.style.display = 'flex';
+          }
         }
       }
 
@@ -621,31 +672,103 @@
         });
       }
 
-      // Initialize Leaflet Dark Map
+      // Initialize Leaflet Dark Map ONLY after #securityDashboard is visible (display: block)
       function ensureMapInitialized() {
-        if (leafletMap || typeof window.L === 'undefined') return;
+        const mapEl = document.getElementById('security-map');
+        if (!mapEl || typeof window.L === 'undefined') return;
+        if (dashboard && (dashboard.classList.contains('hidden') || dashboard.style.display === 'none')) {
+          return;
+        }
 
-        leafletMap = L.map('securitySessionsMap', {
-          center: [25.2659, 55.3064], // Dubai HQ default center
-          zoom: 3,
+        if (leafletMap) {
+          setTimeout(() => {
+            if (leafletMap) leafletMap.invalidateSize(true);
+          }, 200);
+          return;
+        }
+
+        leafletMap = L.map(mapEl, {
+          center: FALLBACK_DUBAI_COORDS,
+          zoom: 10,
           minZoom: 2,
-          maxZoom: 15,
+          maxZoom: 16,
           zoomControl: true,
           scrollWheelZoom: true
         });
 
-        // Free CartoDB Dark Matter tiles (OpenStreetMap data, zero API key required)
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        // Primary: Free CartoDB Dark Matter tiles (zero API key required)
+        let cartoLoads = 0;
+        let cartoErrors = 0;
+        let switchedToFallback = false;
+
+        const cartoDarkLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
           attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>',
           subdomains: 'abcd',
           maxZoom: 19
-        }).addTo(leafletMap);
+        });
 
+        cartoDarkLayer.on('tileload', () => {
+          cartoLoads++;
+        });
+
+        cartoDarkLayer.on('tileerror', () => {
+          cartoErrors++;
+          if (!switchedToFallback && cartoLoads === 0 && cartoErrors >= 4 && leafletMap) {
+            switchedToFallback = true;
+            console.warn('[SecurityMap] CartoDB tile host unreachable; switching to OpenStreetMap dark fallback.');
+            mapEl.classList.add('osm-dark-fallback');
+            leafletMap.removeLayer(cartoDarkLayer);
+            L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+              attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
+              maxZoom: 19
+            }).addTo(leafletMap);
+          }
+        });
+
+        cartoDarkLayer.addTo(leafletMap);
         markersLayer = L.layerGroup().addTo(leafletMap);
 
+        // Recalculate dimensions after dashboard reveal so tiles fill 100% width immediately
         setTimeout(() => {
-          if (leafletMap) leafletMap.invalidateSize();
-        }, 120);
+          if (leafletMap) leafletMap.invalidateSize(true);
+        }, 200);
+        setTimeout(() => {
+          if (leafletMap) leafletMap.invalidateSize(true);
+        }, 550);
+
+        if (typeof window.ResizeObserver === 'function' && !mapResizeObserver) {
+          mapResizeObserver = new ResizeObserver(() => {
+            if (leafletMap) leafletMap.invalidateSize(false);
+          });
+          mapResizeObserver.observe(mapEl);
+        }
+      }
+
+      function parseValidLatLng(latVal, lngVal) {
+        if (latVal === null || latVal === undefined || latVal === '' || lngVal === null || lngVal === undefined || lngVal === '') {
+          return null;
+        }
+        const lat = Number.parseFloat(String(latVal));
+        const lng = Number.parseFloat(String(lngVal));
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+        if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+        if (lat === 0 && lng === 0) return null;
+        return [lat, lng];
+      }
+
+      function resolveSessionCoords(session) {
+        const exact = parseValidLatLng(session.lat, session.lng);
+        if (exact) {
+          return { coords: exact, isFallback: false, source: 'geoip' };
+        }
+        const cityKey = String(session.city || '').trim().toLowerCase();
+        if (cityKey && KNOWN_CITY_COORDS[cityKey]) {
+          return { coords: KNOWN_CITY_COORDS[cityKey], isFallback: true, source: 'city' };
+        }
+        console.warn(
+          '[SecurityMap] Session missing lat/lng coordinates (' + (session.id || 'unknown') + '); using Dubai fallback center (25.2048, 55.2708).'
+        );
+        return { coords: FALLBACK_DUBAI_COORDS, isFallback: true, source: 'dubai-default' };
       }
 
       function formatTimestamp(isoString) {
@@ -703,7 +826,7 @@
           if (s.ip && s.ip !== 'Unknown') uniqueIps.add(s.ip);
           const loc = formatLocationText(s);
           if (loc !== 'Unknown') uniquePlaces.add(loc);
-          if (typeof s.lat === 'number' && typeof s.lng === 'number') mappedCount++;
+          if (parseValidLatLng(s.lat, s.lng)) mappedCount++;
         });
 
         if (totalEl) totalEl.textContent = String(sessions.length);
@@ -735,7 +858,7 @@
 
         const boundsCoords = [];
         const coordSeenCounts = {};
-        let unmappedCount = 0;
+        let fallbackCount = 0;
 
         const goldPinIcon = L.divIcon({
           className: 'sp-custom-gold-marker',
@@ -745,36 +868,42 @@
           popupAnchor: [0, -12]
         });
 
-        sessions.forEach((s) => {
-          const hasCoords = typeof s.lat === 'number' && Number.isFinite(s.lat) && typeof s.lng === 'number' && Number.isFinite(s.lng);
-          if (!hasCoords) {
-            unmappedCount++;
-            return;
+        (Array.isArray(sessions) ? sessions : []).forEach((s, index) => {
+          if (!s || typeof s !== 'object') return;
+          const sid = String(s.id || ('sess_idx_' + index));
+          const resolved = resolveSessionCoords(s);
+          if (resolved.isFallback) {
+            fallbackCount++;
           }
 
-          const coordKey = s.lat.toFixed(3) + ',' + s.lng.toFixed(3);
+          const baseLat = resolved.coords[0];
+          const baseLng = resolved.coords[1];
+          const coordKey = baseLat.toFixed(3) + ',' + baseLng.toFixed(3);
           const idx = coordSeenCounts[coordKey] || 0;
           coordSeenCounts[coordKey] = idx + 1;
 
-          // Subtle spiral offset when multiple logins share the exact same city centroid
+          // Subtle spiral offset when multiple logins share the same city/fallback centroid
           const angle = idx * 1.15;
           const radius = idx === 0 ? 0 : 0.004 * Math.sqrt(idx);
-          const plotLat = s.lat + radius * Math.cos(angle);
-          const plotLng = s.lng + radius * Math.sin(angle);
+          const plotLat = baseLat + radius * Math.cos(angle);
+          const plotLng = baseLng + radius * Math.sin(angle);
 
           const ts = formatTimestamp(s.timestamp);
-          const locLabel = formatLocationText(s);
+          const rawLoc = formatLocationText(s);
+          const locLabel = resolved.isFallback && rawLoc === 'Unknown'
+            ? 'Dubai, UAE (Fallback Center)'
+            : (resolved.isFallback ? rawLoc + ' (Approx. Fallback)' : rawLoc);
 
           const popupHtml =
-            '<div style="min-width:210px;padding:2px 0;">' +
+            '<div style="min-width:215px;padding:2px 0;">' +
               '<div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">' +
                 '<span style="width:8px;height:8px;border-radius:9999px;background:#34d399;display:inline-block;"></span>' +
-                '<strong style="color:#fbbf24;font-size:13px;">' + escapeHtml(s.adminUser) + '</strong>' +
+                '<strong style="color:#fbbf24;font-size:13px;">' + escapeHtml(s.adminUser || 'Admin') + '</strong>' +
               '</div>' +
               '<div style="font-size:11.5px;color:#e2e8f0;line-height:1.55;">' +
                 '<div><span style="color:#94a3b8;">Location:</span> <strong>' + escapeHtml(locLabel) + '</strong></div>' +
-                '<div><span style="color:#94a3b8;">IP Address:</span> <code style="color:#fcd34d;font-size:11px;">' + escapeHtml(s.ip) + '</code></div>' +
-                '<div><span style="color:#94a3b8;">Device:</span> ' + escapeHtml(s.device) + '</div>' +
+                '<div><span style="color:#94a3b8;">IP Address:</span> <code style="color:#fcd34d;font-size:11px;">' + escapeHtml(s.ip || 'Unknown') + '</code></div>' +
+                '<div><span style="color:#94a3b8;">Device:</span> ' + escapeHtml(s.device || 'Web Browser') + '</div>' +
                 '<div style="margin-top:4px;padding-top:4px;border-top:1px solid rgba(148,163,184,0.18);color:#94a3b8;font-size:10.5px;">' +
                   escapeHtml(ts.full) +
                 '</div>' +
@@ -783,19 +912,19 @@
 
           const marker = L.marker([plotLat, plotLng], { icon: goldPinIcon }).bindPopup(popupHtml);
           markersLayer.addLayer(marker);
-          markerBySessionId[s.id] = { marker, lat: plotLat, lng: plotLng };
+          markerBySessionId[sid] = { marker, lat: plotLat, lng: plotLng };
           boundsCoords.push([plotLat, plotLng]);
         });
 
         const noCoordsEl = document.getElementById('mapNoCoordsNotice');
         const noCoordsText = document.getElementById('mapNoCoordsText');
         if (noCoordsEl) {
-          if (unmappedCount > 0 && boundsCoords.length === 0) {
+          if (fallbackCount > 0) {
             noCoordsEl.classList.remove('hidden');
             if (noCoordsText) {
               noCoordsText.textContent =
-                unmappedCount + (unmappedCount === 1 ? ' session was' : ' sessions were') +
-                ' recorded without ISP GeoIP coordinates (e.g. local or private network).';
+                fallbackCount + (fallbackCount === 1 ? ' session lacked' : ' sessions lacked') +
+                ' exact GeoIP coordinates and ' + (fallbackCount === 1 ? 'is' : 'are') + ' pinned at the fallback center (Dubai 25.2048, 55.2708).';
             }
           } else {
             noCoordsEl.classList.add('hidden');
@@ -803,12 +932,16 @@
         }
 
         if (boundsCoords.length === 1) {
-          leafletMap.setView(boundsCoords[0], 8);
+          leafletMap.setView(boundsCoords[0], 10);
         } else if (boundsCoords.length > 1) {
-          leafletMap.fitBounds(boundsCoords, { padding: [45, 45], maxZoom: 9 });
+          leafletMap.fitBounds(boundsCoords, { padding: [45, 45], maxZoom: 11 });
         } else {
-          leafletMap.setView([25.2659, 55.3064], 3);
+          leafletMap.setView(FALLBACK_DUBAI_COORDS, 10);
         }
+
+        setTimeout(() => {
+          if (leafletMap) leafletMap.invalidateSize(true);
+        }, 200);
       }
 
       function renderSessionsTable(sessions) {
@@ -829,15 +962,16 @@
         const currentLoggedId = sessionStorage.getItem(SECURITY_LOGGED_KEY) || '';
 
         tbody.innerHTML = sessions.map((s, index) => {
+          const sid = String(s.id || ('sess_idx_' + index));
           const ts = formatTimestamp(s.timestamp);
           const loc = formatLocationText(s);
-          const hasCoords = typeof s.lat === 'number' && Number.isFinite(s.lat) && typeof s.lng === 'number' && Number.isFinite(s.lng);
-          const isCurrent = (currentLoggedId && s.id === currentLoggedId) || (!currentLoggedId && index === 0);
-          const isMobileDevice = /iPhone|iPad|Android|Mobile/i.test(s.device + ' ' + (s.userAgent || ''));
+          const hasExactCoords = Boolean(parseValidLatLng(s.lat, s.lng));
+          const isCurrent = (currentLoggedId && sid === currentLoggedId) || (!currentLoggedId && index === 0);
+          const isMobileDevice = /iPhone|iPad|Android|Mobile/i.test((s.device || '') + ' ' + (s.userAgent || ''));
           const initial = (String(s.adminUser || 'A').trim().charAt(0) || 'A').toUpperCase();
 
           return (
-            '<tr data-session-id="' + escapeHtml(s.id) + '" class="hover:bg-slate-900/70 transition-colors ' + (hasCoords ? 'cursor-pointer' : '') + '">' +
+            '<tr data-session-id="' + escapeHtml(sid) + '" title="Click to locate session on map" class="hover:bg-slate-900/75 transition-colors cursor-pointer">' +
               '<td class="py-3.5 px-4 whitespace-nowrap">' +
                 '<div class="font-semibold text-white flex items-center gap-2">' +
                   '<span>' + escapeHtml(ts.full) + '</span>' +
@@ -852,37 +986,53 @@
                   '<span class="w-7 h-7 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-300 font-bold text-xs inline-flex items-center justify-center shrink-0">' +
                     escapeHtml(initial) +
                   '</span>' +
-                  '<span class="font-semibold text-slate-100">' + escapeHtml(s.adminUser) + '</span>' +
+                  '<span class="font-semibold text-slate-100">' + escapeHtml(s.adminUser || 'Admin') + '</span>' +
                 '</div>' +
               '</td>' +
               '<td class="py-3.5 px-4 whitespace-nowrap">' +
                 '<span class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700/80 font-mono text-[11px] text-amber-300">' +
-                  escapeHtml(s.ip) +
+                  escapeHtml(s.ip || 'Unknown') +
                 '</span>' +
               '</td>' +
               '<td class="py-3.5 px-4 whitespace-nowrap">' +
                 '<div class="flex items-center gap-1.5">' +
-                  '<i class="fa-solid ' + (hasCoords ? 'fa-location-dot text-amber-400' : 'fa-circle-question text-slate-500') + ' text-xs"></i>' +
-                  '<span class="' + (loc === 'Unknown' ? 'text-slate-400' : 'text-slate-200 font-medium') + '">' + escapeHtml(loc) + '</span>' +
+                  '<i class="fa-solid ' + (hasExactCoords ? 'fa-location-dot text-amber-400' : 'fa-compass text-amber-400/70') + ' text-xs"></i>' +
+                  '<span class="' + (loc === 'Unknown' ? 'text-slate-400' : 'text-slate-200 font-medium') + '">' +
+                    escapeHtml(loc === 'Unknown' ? 'Dubai, UAE (Fallback)' : loc) +
+                  '</span>' +
                 '</div>' +
               '</td>' +
               '<td class="py-3.5 px-4">' +
-                '<div class="flex items-center gap-2 text-slate-300" title="' + escapeHtml(s.userAgent || s.device) + '">' +
+                '<div class="flex items-center gap-2 text-slate-300" title="' + escapeHtml(s.userAgent || s.device || '') + '">' +
                   '<i class="fa-solid ' + (isMobileDevice ? 'fa-mobile-screen-button' : 'fa-laptop') + ' text-slate-400 text-xs"></i>' +
-                  '<span>' + escapeHtml(s.device) + '</span>' +
+                  '<span>' + escapeHtml(s.device || 'Web Browser') + '</span>' +
                 '</div>' +
               '</td>' +
             '</tr>'
           );
         }).join('');
 
-        // Click mapped table row -> focus pin on Leaflet map
+        // Click any table row -> pan/zoom map directly to its marker and open its popup
         tbody.querySelectorAll('tr[data-session-id]').forEach((row) => {
           row.addEventListener('click', () => {
+            tbody.querySelectorAll('tr.session-row-selected').forEach((r) => r.classList.remove('session-row-selected'));
+            row.classList.add('session-row-selected');
+
             const sid = row.getAttribute('data-session-id');
             const target = sid && markerBySessionId[sid];
             if (target && leafletMap) {
-              leafletMap.flyTo([target.lat, target.lng], Math.max(leafletMap.getZoom(), 8), { duration: 0.75 });
+              const mapEl = document.getElementById('security-map');
+              if (mapEl) {
+                const rect = mapEl.getBoundingClientRect();
+                if (rect.top < 60 || rect.bottom > window.innerHeight) {
+                  mapEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+              }
+              leafletMap.invalidateSize(false);
+              leafletMap.flyTo([target.lat, target.lng], Math.max(leafletMap.getZoom(), 11), {
+                animate: true,
+                duration: 0.65
+              });
               target.marker.openPopup();
             }
           });
