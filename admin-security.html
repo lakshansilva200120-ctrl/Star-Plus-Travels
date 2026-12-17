@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="en" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <title>Security &amp; Active Sessions | Operations Hub | Star Plus Travel &amp; Tourism LLC</title>
+  <meta name="description" content="Protected Security & Active Sessions audit console for Star Plus Travel & Tourism LLC Operations Hub.">
+  <meta name="robots" content="noindex, nofollow">
+
+  <!-- Favicon Suite -->
+  <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+
+  <!-- Compiled Production Tailwind CSS -->
+  <link rel="stylesheet" href="css/tailwind.min.css?v=6.0.1">
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Font Awesome 6 Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <!-- Leaflet.js Interactive Map CSS (100% Free, Zero API Key) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="css/styles.css?v=6.3.7">
+
+  <style>
+    body.security-hub-body {
+      background-color: #0b1120;
+      background-image:
+        radial-gradient(circle at 14% 12%, rgba(212, 175, 55, 0.08), transparent 34%),
+        radial-gradient(circle at 86% 18%, rgba(14, 165, 233, 0.06), transparent 36%);
+      color: #f1f5f9;
+    }
+
+    .security-glass-panel {
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(212, 175, 55, 0.24);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      box-shadow: 0 18px 45px -15px rgba(0, 0, 0, 0.65);
+    }
+
+    .admin-input {
+      background: rgba(8, 14, 26, 0.88);
+      border: 1px solid rgba(51, 65, 85, 0.85);
+      color: #f8fafc;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .admin-input:focus {
+      outline: none;
+      border-color: rgba(212, 175, 55, 0.75);
+      box-shadow: 0 0 14px rgba(212, 175, 55, 0.25);
+    }
+
+    /* Leaflet Dark & Gold Theme Overrides */
+    #securitySessionsMap {
+      width: 100%;
+      height: 410px;
+      background: #070c17;
+      border-radius: 1rem;
+      z-index: 10;
+    }
+    @media (max-width: 640px) {
+      #securitySessionsMap {
+        height: 310px;
+      }
+    }
+
+    .leaflet-container {
+      background: #070c17 !important;
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
+    }
+
+    .leaflet-control-zoom a {
+      background: #0f172a !important;
+      color: #d4af37 !important;
+      border-color: rgba(212, 175, 55, 0.35) !important;
+    }
+    .leaflet-control-zoom a:hover {
+      background: #1e293b !important;
+      color: #fbbf24 !important;
+    }
+
+    .leaflet-control-attribution {
+      background: rgba(11, 17, 32, 0.82) !important;
+      color: #94a3b8 !important;
+      font-size: 10px !important;
+      border-top-left-radius: 8px;
+      padding: 2px 8px !important;
+    }
+    .leaflet-control-attribution a {
+      color: #d4af37 !important;
+    }
+
+    .leaflet-popup-content-wrapper {
+      background: #0b1120 !important;
+      color: #f8fafc !important;
+      border: 1px solid rgba(212, 175, 55, 0.5) !important;
+      border-radius: 14px !important;
+      box-shadow: 0 18px 38px rgba(0, 0, 0, 0.8) !important;
+    }
+    .leaflet-popup-tip {
+      background: #0b1120 !important;
+      border: 1px solid rgba(212, 175, 55, 0.4) !important;
+    }
+    .leaflet-popup-close-button {
+      color: #94a3b8 !important;
+    }
+    .leaflet-popup-close-button:hover {
+      color: #fbbf24 !important;
+    }
+
+    /* Gold Pulsing Session Pin */
+    .sp-map-pin-wrap {
+      position: relative;
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .sp-map-pin-pulse {
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background: rgba(212, 175, 55, 0.35);
+      animation: spPinPulse 2.2s ease-out infinite;
+    }
+    .sp-map-pin-core {
+      position: relative;
+      width: 13px;
+      height: 13px;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, #fde047, #d4af37);
+      border: 2px solid #0b1120;
+      box-shadow: 0 0 10px rgba(212, 175, 55, 0.85);
+    }
+    @keyframes spPinPulse {
+      0% { transform: scale(0.7); opacity: 0.9; }
+      100% { transform: scale(2.1); opacity: 0; }
+    }
+
+    .sessions-table-scroll {
+      overflow-x: auto;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(212, 175, 55, 0.45) rgba(11, 17, 32, 0.4);
+    }
+    .sessions-table-scroll::-webkit-scrollbar {
+      height: 5px;
+    }
+    .sessions-table-scroll::-webkit-scrollbar-track {
+      background: rgba(11, 17, 32, 0.4);
+      border-radius: 9999px;
+    }
+    .sessions-table-scroll::-webkit-scrollbar-thumb {
+      background: rgba(212, 175, 55, 0.45);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="security-hub-body min-h-screen flex flex-col font-sans antialiased selection:bg-amber-500 selection:text-slate-950">
+
+  <!-- =========================================================================
+       1. AUTHENTICATION GATE (Identical Admin Check to admin.html)
+       ========================================================================= -->
+  <section id="authGateSection" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0b1120]/95 backdrop-blur-2xl">
+    <div class="w-full max-w-md security-glass-panel rounded-3xl p-8 sm:p-10 shadow-2xl relative overflow-hidden">
+      <div class="absolute -top-24 -right-24 w-48 h-48 bg-amber-500/10 rounded-full blur-3xl pointer-events-none"></div>
+      <div class="absolute -bottom-24 -left-24 w-48 h-48 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+      <div class="text-center relative z-10">
+        <a href="/admin.html" class="inline-flex items-center gap-2 mb-4 group" title="Return to Operations Hub">
+          <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-amber-500 to-amber-300 p-0.5 shadow-lg shadow-amber-500/20 group-hover:scale-105 transition-transform flex items-center justify-center">
+            <div class="w-full h-full bg-[#0b1120] rounded-[14px] flex items-center justify-center">
+              <i class="fa-solid fa-user-shield text-amber-400 text-lg"></i>
+            </div>
+          </div>
+        </a>
+        <h1 class="text-2xl font-black tracking-tight text-white font-heading">Security &amp; Active Sessions</h1>
+        <p class="text-xs text-slate-400 mt-1 font-medium">Star Plus Travel &amp; Tourism LLC &bull; Protected Audit Console</p>
+      </div>
+
+      <form id="staffLoginForm" class="mt-7 space-y-4 relative z-10">
+        <div>
+          <label for="staffIdentifier" class="block text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+            Admin Name or Email <span class="text-slate-500 font-normal">(Optional)</span>
+          </label>
+          <div class="relative">
+            <input
+              type="text"
+              id="staffIdentifier"
+              name="username"
+              maxlength="80"
+              placeholder="e.g. Operations Specialist or email..."
+              autocomplete="username"
+              class="admin-input w-full px-4 py-3 pl-10 rounded-xl text-sm"
+            >
+            <i class="fa-solid fa-user-check absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+          </div>
+        </div>
+
+        <div>
+          <label for="staffPasscode" class="block text-xs font-bold uppercase tracking-wider text-amber-400 mb-1.5">
+            Staff Access Passcode
+          </label>
+          <div class="relative">
+            <input
+              type="password"
+              id="staffPasscode"
+              name="passcode"
+              required
+              placeholder="Enter authorized staff key..."
+              autocomplete="current-password"
+              class="admin-input w-full px-4 py-3.5 pl-11 rounded-xl text-sm"
+            >
+            <i class="fa-solid fa-key absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"></i>
+            <button
+              type="button"
+              id="togglePasscodeVisibility"
+              class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-amber-400 transition-colors p-1 cursor-pointer"
+              aria-label="Toggle passcode visibility"
+            >
+              <i class="fa-solid fa-eye" id="passcodeEyeIcon"></i>
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-2 flex items-center gap-1.5">
+            <i class="fa-solid fa-lock text-amber-400/80"></i>
+            <span>Authorized operations team &amp; senior management only.</span>
+          </p>
+        </div>
+
+        <div id="loginErrorMsg" class="hidden p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-semibold flex items-center gap-2">
+          <i class="fa-solid fa-circle-exclamation flex-shrink-0"></i>
+          <span id="loginErrorText">Invalid access key. Unauthorized attempts are logged.</span>
+        </div>
+
+        <button
+          type="submit"
+          id="loginSubmitBtn"
+          class="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black text-sm uppercase tracking-wider transition-all shadow-lg shadow-amber-500/20 active:scale-98 flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <i class="fa-solid fa-arrow-right-to-bracket"></i>
+          <span id="loginSubmitBtnText">Authenticate &amp; View Security Logs</span>
+        </button>
+
+        <p class="text-[11px] text-slate-400/90 text-center leading-relaxed px-1">
+          Login IP, approximate location, and device details are recorded for account security.
+        </p>
+
+        <div class="text-center pt-1 flex items-center justify-center gap-4">
+          <a href="/admin.html" class="text-xs text-slate-400 hover:text-amber-400 transition-colors inline-flex items-center gap-1.5">
+            <i class="fa-solid fa-arrow-left text-[10px]"></i>
+            <span>Back to Operations Hub</span>
+          </a>
+          <span class="text-slate-700">&bull;</span>
+          <a href="/" class="text-xs text-slate-400 hover:text-amber-400 transition-colors inline-flex items-center gap-1">
+            <span>Public Website</span>
+          </a>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       2. PROTECTED SECURITY & ACTIVE SESSIONS CONSOLE
+       ========================================================================= -->
+  <div id="securityDashboard" class="hidden flex-1 flex flex-col">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-40 bg-[#0b1120]/92 backdrop-blur-xl border-b border-amber-500/20 px-4 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <a
+          href="/admin.html"
+          class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-amber-500/35 text-amber-300 hover:text-amber-200 text-xs font-bold transition-all inline-flex items-center gap-2 shadow-sm"
+          title="Return to Starplus Operations Hub"
+        >
+          <i class="fa-solid fa-arrow-left text-[11px]"></i>
+          <span>Back to Operations Hub</span>
+        </a>
+
+        <div class="hidden sm:flex items-center gap-2.5 pl-2 border-l border-slate-800">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-amber-500 to-amber-300 p-0.5 flex items-center justify-center shadow-md">
+            <div class="w-full h-full bg-[#0b1120] rounded-[10px] flex items-center justify-center">
+              <i class="fa-solid fa-shield-halved text-amber-400 text-xs"></i>
+            </div>
+          </div>
+          <div>
+            <div class="text-sm font-black text-white tracking-tight flex items-center gap-2">
+              <span>Security &amp; Active Sessions</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/35">AUDIT LOG</span>
+            </div>
+            <div class="text-[11px] text-slate-400">Star Plus Travel &amp; Tourism LLC &bull; Login Access Telemetry</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5 sm:gap-3">
+        <div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900/90 border border-slate-800 text-xs text-slate-300">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span>Admin: <strong class="text-amber-400" id="securitySessionUser">Operations Specialist</strong></span>
+        </div>
+
+        <button
+          type="button"
+          id="refreshSessionsBtn"
+          class="px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 hover:text-white font-semibold transition-all inline-flex items-center gap-1.5 cursor-pointer"
+          title="Refresh login sessions"
+        >
+          <i class="fa-solid fa-rotate text-[11px] text-amber-400" id="refreshSpinIcon"></i>
+          <span class="hidden sm:inline">Refresh</span>
+        </button>
+
+        <button
+          type="button"
+          id="staffLogoutBtn"
+          class="px-3.5 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-400 hover:text-rose-300 text-xs font-bold transition-all inline-flex items-center gap-1.5 cursor-pointer"
+        >
+          <i class="fa-solid fa-power-off"></i>
+          <span>Logout</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
+
+      <!-- Mobile Page Title & Summary Strip -->
+      <div class="sm:hidden">
+        <h2 class="text-lg font-black text-white font-heading flex items-center gap-2">
+          <i class="fa-solid fa-shield-halved text-amber-400 text-sm"></i>
+          <span>Security &amp; Active Sessions</span>
+        </h2>
+        <p class="text-xs text-slate-400 mt-0.5">Recent Operations Hub login history and approximate IP locations.</p>
+      </div>
+
+      <!-- KPI Summary Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+        <div class="security-glass-panel rounded-2xl p-4">
+          <div class="flex items-center justify-between text-xs text-slate-400">
+            <span>Recorded Logins</span>
+            <i class="fa-solid fa-key text-amber-400/80"></i>
+          </div>
+          <div class="text-2xl font-black text-white mt-1.5 font-heading" id="kpiTotalSessions">0</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">Latest 100 entries retained</div>
+        </div>
+
+        <div class="security-glass-panel rounded-2xl p-4">
+          <div class="flex items-center justify-between text-xs text-slate-400">
+            <span>Unique IP Addresses</span>
+            <i class="fa-solid fa-network-wired text-amber-400/80"></i>
+          </div>
+          <div class="text-2xl font-black text-amber-400 mt-1.5 font-heading" id="kpiUniqueIps">0</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">Distinct network origins</div>
+        </div>
+
+        <div class="security-glass-panel rounded-2xl p-4">
+          <div class="flex items-center justify-between text-xs text-slate-400">
+            <span>Mapped Locations</span>
+            <i class="fa-solid fa-location-dot text-amber-400/80"></i>
+          </div>
+          <div class="text-2xl font-black text-emerald-400 mt-1.5 font-heading" id="kpiMappedCount">0</div>
+          <div class="text-[11px] text-slate-500 mt-0.5" id="kpiLocationsSubtext">Cities / regions plotted</div>
+        </div>
+
+        <div class="security-glass-panel rounded-2xl p-4">
+          <div class="flex items-center justify-between text-xs text-slate-400">
+            <span>Latest Sign-In</span>
+            <i class="fa-solid fa-clock text-amber-400/80"></i>
+          </div>
+          <div class="text-sm sm:text-base font-bold text-white mt-2 truncate" id="kpiLatestTime">--</div>
+          <div class="text-[11px] text-slate-500 mt-0.5 truncate" id="kpiLatestAdmin">Awaiting telemetry</div>
+        </div>
+      </div>
+
+      <!-- Interactive Map Card -->
+      <section class="security-glass-panel rounded-2xl p-4 sm:p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-white font-heading flex items-center gap-2">
+              <i class="fa-solid fa-earth-asia text-amber-400 text-sm"></i>
+              <span>Recent Login Locations Map</span>
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">
+              Click any gold pin on the map (or any mapped row below) to inspect the admin user, IP address, and timestamp.
+            </p>
+          </div>
+
+          <!-- Required Accuracy Notice Above Map -->
+          <div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs font-medium shrink-0">
+            <i class="fa-solid fa-circle-info text-amber-400"></i>
+            <span>IP-based locations are approximate (city/ISP level).</span>
+          </div>
+        </div>
+
+        <div class="relative rounded-2xl overflow-hidden border border-slate-800/90">
+          <div id="securitySessionsMap" aria-label="Interactive map of recent admin login locations"></div>
+          <div id="mapNoCoordsNotice" class="hidden absolute bottom-3 left-3 z-[25] px-3 py-1.5 rounded-lg bg-[#0b1120]/90 border border-amber-500/35 text-[11px] text-slate-300 shadow-lg pointer-events-none">
+            <i class="fa-solid fa-laptop-code text-amber-400 mr-1"></i>
+            <span id="mapNoCoordsText">Local or private network sessions do not carry ISP latitude/longitude coordinates.</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Recent Login Sessions Table Card -->
+      <section class="security-glass-panel rounded-2xl p-4 sm:p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-white font-heading flex items-center gap-2">
+              <i class="fa-solid fa-list-check text-amber-400 text-sm"></i>
+              <span>Recent Login Sessions</span>
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">
+              Chronological audit log of authenticated Operations Hub sign-ins (most recent first, max 100 entries).
+            </p>
+          </div>
+          <span class="text-[11px] text-slate-400 font-mono" id="sessionsLastSyncedLabel">Syncing...</span>
+        </div>
+
+        <div class="sessions-table-scroll rounded-xl border border-slate-800/90 bg-[#080d19]/75">
+          <table class="w-full text-left border-collapse min-w-[720px]">
+            <thead>
+              <tr class="border-b border-slate-800 bg-slate-900/80 text-[11px] font-bold uppercase tracking-wider text-amber-400/90">
+                <th class="py-3.5 px-4">Timestamp</th>
+                <th class="py-3.5 px-4">Admin User</th>
+                <th class="py-3.5 px-4">IP Address</th>
+                <th class="py-3.5 px-4">Approximate Location</th>
+                <th class="py-3.5 px-4">Device / Browser</th>
+              </tr>
+            </thead>
+            <tbody id="sessionsTableBody" class="divide-y divide-slate-800/70 text-xs text-slate-200">
+              <tr>
+                <td colspan="5" class="py-10 px-4 text-center text-slate-400">
+                  <i class="fa-solid fa-circle-notch fa-spin text-amber-400 mr-2"></i>
+                  Loading authenticated login sessions...
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-800/80 py-4 px-4 sm:px-8 text-center text-[11px] text-slate-500">
+      Star Plus Travel &amp; Tourism LLC &bull; Internal Operations Security Suite &bull; Authorized Personnel Only
+    </footer>
+  </div>
+
+  <!-- Leaflet.js Interactive Map Library (Free, Zero API Key) -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const AUTH_STORAGE_KEY = 'starplus_staff_auth_token';
+      const USER_STORAGE_KEY = 'starplus_staff_user';
+      const SESSION_LOGGED_KEY = 'starplus_session_logged_id';
+      const LOCAL_DEV_LOGS_KEY = 'starplus_local_admin_login_logs';
+      const VALID_PASSCODES = ['starplus@admin', 'starplus2026', 'admin123', 'starplus@dubai'];
+
+      const authGate = document.getElementById('authGateSection');
+      const dashboard = document.getElementById('securityDashboard');
+      const loginForm = document.getElementById('staffLoginForm');
+      const identifierField = document.getElementById('staffIdentifier');
+      const passcodeField = document.getElementById('staffPasscode');
+      const loginErrorMsg = document.getElementById('loginErrorMsg');
+      const loginErrorText = document.getElementById('loginErrorText');
+      const loginSubmitBtn = document.getElementById('loginSubmitBtn');
+      const loginSubmitBtnText = document.getElementById('loginSubmitBtnText');
+      const toggleEyeBtn = document.getElementById('togglePasscodeVisibility');
+      const logoutBtn = document.getElementById('staffLogoutBtn');
+      const refreshBtn = document.getElementById('refreshSessionsBtn');
+      const sessionUserEl = document.getElementById('securitySessionUser');
+
+      let leafletMap = null;
+      let markersLayer = null;
+      let markerBySessionId = {};
+
+      function escapeHtml(val) {
+        return String(val === null || val === undefined ? '' : val)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function parseClientUserAgent(uaString) {
+        const ua = String(uaString || navigator.userAgent || '').trim();
+        if (!ua) return 'Unknown Browser • Unknown OS';
+        let browser = 'Web Browser';
+        let m = null;
+        if ((m = ua.match(/EdgA?\/([\d.]+)/))) browser = 'Edge ' + m[1].split('.')[0];
+        else if ((m = ua.match(/OPR\/([\d.]+)/))) browser = 'Opera ' + m[1].split('.')[0];
+        else if ((m = ua.match(/Chrome\/([\d.]+)/))) browser = 'Chrome ' + m[1].split('.')[0];
+        else if ((m = ua.match(/Firefox\/([\d.]+)/))) browser = 'Firefox ' + m[1].split('.')[0];
+        else if ((m = ua.match(/Version\/([\d.]+).*Safari/))) browser = 'Safari ' + m[1].split('.')[0];
+        else if (/Safari/i.test(ua)) browser = 'Safari';
+
+        let os = 'Unknown OS';
+        if (/iPhone/i.test(ua)) os = 'iPhone (iOS)';
+        else if (/iPad/i.test(ua)) os = 'iPadOS';
+        else if (/Android/i.test(ua)) os = 'Android';
+        else if (/Windows NT 10\.0/i.test(ua)) os = 'Windows 10/11';
+        else if (/Windows NT/i.test(ua)) os = 'Windows';
+        else if (/Mac OS X/i.test(ua)) os = 'macOS';
+        else if (/Linux/i.test(ua)) os = 'Linux';
+
+        return browser + ' • ' + os;
+      }
+
+      function deriveAdminName(passcode, customInput) {
+        const trimmed = String(customInput || '').trim();
+        if (trimmed) return trimmed;
+        const map = {
+          'starplus@admin': 'Senior Admin',
+          'starplus@dubai': 'Dubai Operations Desk',
+          'starplus2026': 'Operations Specialist',
+          'admin123': 'Staff Admin'
+        };
+        return map[passcode] || 'Operations Specialist';
+      }
+
+      function isLocalDevHost() {
+        const h = window.location.hostname;
+        return h === 'localhost' || h === '127.0.0.1';
+      }
+
+      function getLocalDevLogs() {
+        try {
+          const raw = localStorage.getItem(LOCAL_DEV_LOGS_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function recordLocalDevSession(adminUser) {
+        const entry = {
+          id: 'local_' + Date.now(),
+          adminUser: adminUser || 'Operations Specialist',
+          ip: '127.0.0.1',
+          city: 'Localhost',
+          country: 'Local Dev',
+          lat: null,
+          lng: null,
+          userAgent: navigator.userAgent || '',
+          device: parseClientUserAgent(navigator.userAgent),
+          timestamp: new Date().toISOString()
+        };
+        try {
+          const next = [entry, ...getLocalDevLogs()].slice(0, 100);
+          localStorage.setItem(LOCAL_DEV_LOGS_KEY, JSON.stringify(next));
+        } catch {}
+        return entry;
+      }
+
+      function isValidSessionToken(token) {
+        return Boolean(token && (VALID_PASSCODES.includes(token) || token === 'session_authenticated_staff'));
+      }
+
+      function checkAuth() {
+        const token = sessionStorage.getItem(AUTH_STORAGE_KEY);
+        if (isValidSessionToken(token)) {
+          const savedUser = sessionStorage.getItem(USER_STORAGE_KEY) || deriveAdminName(token, '');
+          if (sessionUserEl) sessionUserEl.textContent = savedUser;
+          authGate.classList.add('hidden');
+          dashboard.classList.remove('hidden');
+          initSecurityConsole();
+        } else {
+          authGate.classList.remove('hidden');
+          dashboard.classList.add('hidden');
+        }
+      }
+
+      // Toggle passcode visibility
+      if (toggleEyeBtn) {
+        toggleEyeBtn.addEventListener('click', () => {
+          const isPassword = passcodeField.type === 'password';
+          passcodeField.type = isPassword ? 'text' : 'password';
+          const icon = document.getElementById('passcodeEyeIcon');
+          if (icon) icon.className = isPassword ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye';
+        });
+      }
+
+      // Handle Admin Login Form Submission
+      if (loginForm) {
+        loginForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const entered = passcodeField.value.trim();
+          const customUser = identifierField ? identifierField.value.trim() : '';
+
+          loginErrorMsg.classList.add('hidden');
+          passcodeField.classList.remove('border-rose-500');
+          if (loginSubmitBtn) loginSubmitBtn.disabled = true;
+          if (loginSubmitBtnText) loginSubmitBtnText.textContent = 'Verifying Credentials...';
+
+          try {
+            const res = await fetch('/api/admin-login', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ passcode: entered, username: customUser })
+            });
+
+            if (res.status === 401) {
+              throw new Error('INVALID_CREDENTIALS');
+            }
+
+            if (res.ok) {
+              const data = await res.json();
+              const resolvedUser = data.adminUser || deriveAdminName(entered, customUser);
+              sessionStorage.setItem(AUTH_STORAGE_KEY, entered);
+              sessionStorage.setItem(USER_STORAGE_KEY, resolvedUser);
+              if (data.session && data.session.id) {
+                sessionStorage.setItem(SESSION_LOGGED_KEY, data.session.id);
+              }
+              checkAuth();
+              return;
+            }
+
+            // Local static server fallback ONLY on localhost / 127.0.0.1
+            if (isLocalDevHost() && VALID_PASSCODES.includes(entered)) {
+              const resolvedUser = deriveAdminName(entered, customUser);
+              const localEntry = recordLocalDevSession(resolvedUser);
+              sessionStorage.setItem(AUTH_STORAGE_KEY, entered);
+              sessionStorage.setItem(USER_STORAGE_KEY, resolvedUser);
+              sessionStorage.setItem(SESSION_LOGGED_KEY, localEntry.id);
+              checkAuth();
+              return;
+            }
+
+            throw new Error('AUTH_SERVER_ERROR');
+          } catch (err) {
+            if (err.message !== 'INVALID_CREDENTIALS' && isLocalDevHost() && VALID_PASSCODES.includes(entered)) {
+              const resolvedUser = deriveAdminName(entered, customUser);
+              const localEntry = recordLocalDevSession(resolvedUser);
+              sessionStorage.setItem(AUTH_STORAGE_KEY, entered);
+              sessionStorage.setItem(USER_STORAGE_KEY, resolvedUser);
+              sessionStorage.setItem(SESSION_LOGGED_KEY, localEntry.id);
+              checkAuth();
+              return;
+            }
+
+            if (loginErrorText) {
+              loginErrorText.textContent =
+                err.message === 'INVALID_CREDENTIALS'
+                  ? 'Invalid access key. Unauthorized attempts are logged.'
+                  : 'Unable to verify passcode. Please check your connection and try again.';
+            }
+            loginErrorMsg.classList.remove('hidden');
+            passcodeField.classList.add('border-rose-500');
+            passcodeField.focus();
+          } finally {
+            if (loginSubmitBtn) loginSubmitBtn.disabled = false;
+            if (loginSubmitBtnText) loginSubmitBtnText.textContent = 'Authenticate & View Security Logs';
+          }
+        });
+      }
+
+      // Logout Handler
+      if (logoutBtn) {
+        logoutBtn.addEventListener('click', () => {
+          sessionStorage.removeItem(AUTH_STORAGE_KEY);
+          sessionStorage.removeItem(USER_STORAGE_KEY);
+          sessionStorage.removeItem(SESSION_LOGGED_KEY);
+          window.location.href = '/';
+        });
+      }
+
+      // Initialize Leaflet Dark Map
+      function ensureMapInitialized() {
+        if (leafletMap || typeof window.L === 'undefined') return;
+
+        leafletMap = L.map('securitySessionsMap', {
+          center: [25.2659, 55.3064], // Dubai HQ default center
+          zoom: 3,
+          minZoom: 2,
+          maxZoom: 15,
+          zoomControl: true,
+          scrollWheelZoom: true
+        });
+
+        // Free CartoDB Dark Matter tiles (OpenStreetMap data, zero API key required)
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>',
+          subdomains: 'abcd',
+          maxZoom: 19
+        }).addTo(leafletMap);
+
+        markersLayer = L.layerGroup().addTo(leafletMap);
+
+        setTimeout(() => {
+          if (leafletMap) leafletMap.invalidateSize();
+        }, 120);
+      }
+
+      function formatTimestamp(isoString) {
+        if (!isoString) return { full: 'Unknown', relative: '' };
+        const d = new Date(isoString);
+        if (isNaN(d.getTime())) return { full: String(isoString), relative: '' };
+
+        const full = d.toLocaleDateString('en-US', {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric'
+        }) + ' • ' + d.toLocaleTimeString('en-US', {
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+
+        const diffSec = Math.max(0, Math.floor((Date.now() - d.getTime()) / 1000));
+        let relative = 'Just now';
+        if (diffSec >= 86400) {
+          const days = Math.floor(diffSec / 86400);
+          relative = days + (days === 1 ? ' day ago' : ' days ago');
+        } else if (diffSec >= 3600) {
+          const hrs = Math.floor(diffSec / 3600);
+          relative = hrs + (hrs === 1 ? ' hr ago' : ' hrs ago');
+        } else if (diffSec >= 60) {
+          const mins = Math.floor(diffSec / 60);
+          relative = mins + (mins === 1 ? ' min ago' : ' mins ago');
+        }
+
+        return { full, relative, iso: d.toISOString() };
+      }
+
+      function formatLocationText(session) {
+        const city = session.city && session.city !== 'Unknown' ? session.city : '';
+        const country = session.country && session.country !== 'Unknown' ? session.country : '';
+        if (city && country) return city + ', ' + country;
+        if (city) return city;
+        if (country) return country;
+        return 'Unknown';
+      }
+
+      function renderKpis(sessions) {
+        const totalEl = document.getElementById('kpiTotalSessions');
+        const uniqueIpsEl = document.getElementById('kpiUniqueIps');
+        const mappedCountEl = document.getElementById('kpiMappedCount');
+        const locationsSubEl = document.getElementById('kpiLocationsSubtext');
+        const latestTimeEl = document.getElementById('kpiLatestTime');
+        const latestAdminEl = document.getElementById('kpiLatestAdmin');
+
+        const uniqueIps = new Set();
+        const uniquePlaces = new Set();
+        let mappedCount = 0;
+
+        sessions.forEach((s) => {
+          if (s.ip && s.ip !== 'Unknown') uniqueIps.add(s.ip);
+          const loc = formatLocationText(s);
+          if (loc !== 'Unknown') uniquePlaces.add(loc);
+          if (typeof s.lat === 'number' && typeof s.lng === 'number') mappedCount++;
+        });
+
+        if (totalEl) totalEl.textContent = String(sessions.length);
+        if (uniqueIpsEl) uniqueIpsEl.textContent = String(uniqueIps.size);
+        if (mappedCountEl) mappedCountEl.textContent = String(mappedCount);
+        if (locationsSubEl) {
+          locationsSubEl.textContent = uniquePlaces.size > 0
+            ? uniquePlaces.size + (uniquePlaces.size === 1 ? ' distinct city/country' : ' distinct cities/countries')
+            : 'Approximate city/ISP pins';
+        }
+
+        if (sessions.length > 0) {
+          const newest = sessions[0];
+          const ts = formatTimestamp(newest.timestamp);
+          if (latestTimeEl) latestTimeEl.textContent = ts.relative + ' (' + ts.full.split('•')[1].trim() + ')';
+          if (latestAdminEl) latestAdminEl.textContent = newest.adminUser + ' • ' + formatLocationText(newest);
+        } else {
+          if (latestTimeEl) latestTimeEl.textContent = 'No records yet';
+          if (latestAdminEl) latestAdminEl.textContent = 'Sign-ins appear automatically';
+        }
+      }
+
+      function renderMapMarkers(sessions) {
+        ensureMapInitialized();
+        if (!leafletMap || !markersLayer) return;
+
+        markersLayer.clearLayers();
+        markerBySessionId = {};
+
+        const boundsCoords = [];
+        const coordSeenCounts = {};
+        let unmappedCount = 0;
+
+        const goldPinIcon = L.divIcon({
+          className: 'sp-custom-gold-marker',
+          html: '<div class="sp-map-pin-wrap"><span class="sp-map-pin-pulse"></span><span class="sp-map-pin-core"></span></div>',
+          iconSize: [24, 24],
+          iconAnchor: [12, 12],
+          popupAnchor: [0, -12]
+        });
+
+        sessions.forEach((s) => {
+          const hasCoords = typeof s.lat === 'number' && Number.isFinite(s.lat) && typeof s.lng === 'number' && Number.isFinite(s.lng);
+          if (!hasCoords) {
+            unmappedCount++;
+            return;
+          }
+
+          const coordKey = s.lat.toFixed(3) + ',' + s.lng.toFixed(3);
+          const idx = coordSeenCounts[coordKey] || 0;
+          coordSeenCounts[coordKey] = idx + 1;
+
+          // Subtle spiral offset when multiple logins share the exact same city centroid
+          const angle = idx * 1.15;
+          const radius = idx === 0 ? 0 : 0.004 * Math.sqrt(idx);
+          const plotLat = s.lat + radius * Math.cos(angle);
+          const plotLng = s.lng + radius * Math.sin(angle);
+
+          const ts = formatTimestamp(s.timestamp);
+          const locLabel = formatLocationText(s);
+
+          const popupHtml =
+            '<div style="min-width:210px;padding:2px 0;">' +
+              '<div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">' +
+                '<span style="width:8px;height:8px;border-radius:9999px;background:#34d399;display:inline-block;"></span>' +
+                '<strong style="color:#fbbf24;font-size:13px;">' + escapeHtml(s.adminUser) + '</strong>' +
+              '</div>' +
+              '<div style="font-size:11.5px;color:#e2e8f0;line-height:1.55;">' +
+                '<div><span style="color:#94a3b8;">Location:</span> <strong>' + escapeHtml(locLabel) + '</strong></div>' +
+                '<div><span style="color:#94a3b8;">IP Address:</span> <code style="color:#fcd34d;font-size:11px;">' + escapeHtml(s.ip) + '</code></div>' +
+                '<div><span style="color:#94a3b8;">Device:</span> ' + escapeHtml(s.device) + '</div>' +
+                '<div style="margin-top:4px;padding-top:4px;border-top:1px solid rgba(148,163,184,0.18);color:#94a3b8;font-size:10.5px;">' +
+                  escapeHtml(ts.full) +
+                '</div>' +
+              '</div>' +
+            '</div>';
+
+          const marker = L.marker([plotLat, plotLng], { icon: goldPinIcon }).bindPopup(popupHtml);
+          markersLayer.addLayer(marker);
+          markerBySessionId[s.id] = { marker, lat: plotLat, lng: plotLng };
+          boundsCoords.push([plotLat, plotLng]);
+        });
+
+        const noCoordsEl = document.getElementById('mapNoCoordsNotice');
+        const noCoordsText = document.getElementById('mapNoCoordsText');
+        if (noCoordsEl) {
+          if (unmappedCount > 0 && boundsCoords.length === 0) {
+            noCoordsEl.classList.remove('hidden');
+            if (noCoordsText) {
+              noCoordsText.textContent =
+                unmappedCount + (unmappedCount === 1 ? ' session was' : ' sessions were') +
+                ' recorded without ISP GeoIP coordinates (e.g. local or private network).';
+            }
+          } else {
+            noCoordsEl.classList.add('hidden');
+          }
+        }
+
+        if (boundsCoords.length === 1) {
+          leafletMap.setView(boundsCoords[0], 8);
+        } else if (boundsCoords.length > 1) {
+          leafletMap.fitBounds(boundsCoords, { padding: [45, 45], maxZoom: 9 });
+        } else {
+          leafletMap.setView([25.2659, 55.3064], 3);
+        }
+      }
+
+      function renderSessionsTable(sessions) {
+        const tbody = document.getElementById('sessionsTableBody');
+        if (!tbody) return;
+
+        if (!sessions.length) {
+          tbody.innerHTML =
+            '<tr>' +
+              '<td colspan="5" class="py-10 px-4 text-center text-slate-400">' +
+                '<i class="fa-solid fa-shield-halved text-amber-400/70 text-lg block mb-2"></i>' +
+                'No login sessions have been recorded yet. Sign-ins to the Operations Hub will appear here automatically.' +
+              '</td>' +
+            '</tr>';
+          return;
+        }
+
+        const currentLoggedId = sessionStorage.getItem(SESSION_LOGGED_KEY) || '';
+
+        tbody.innerHTML = sessions.map((s, index) => {
+          const ts = formatTimestamp(s.timestamp);
+          const loc = formatLocationText(s);
+          const hasCoords = typeof s.lat === 'number' && Number.isFinite(s.lat) && typeof s.lng === 'number' && Number.isFinite(s.lng);
+          const isCurrent = (currentLoggedId && s.id === currentLoggedId) || (!currentLoggedId && index === 0);
+          const isMobileDevice = /iPhone|iPad|Android|Mobile/i.test(s.device + ' ' + (s.userAgent || ''));
+          const initial = (String(s.adminUser || 'A').trim().charAt(0) || 'A').toUpperCase();
+
+          return (
+            '<tr data-session-id="' + escapeHtml(s.id) + '" class="hover:bg-slate-900/70 transition-colors ' + (hasCoords ? 'cursor-pointer' : '') + '">' +
+              '<td class="py-3.5 px-4 whitespace-nowrap">' +
+                '<div class="font-semibold text-white flex items-center gap-2">' +
+                  '<span>' + escapeHtml(ts.full) + '</span>' +
+                  (isCurrent
+                    ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Active</span>'
+                    : '') +
+                '</div>' +
+                '<div class="text-[11px] text-slate-500 mt-0.5" title="' + escapeHtml(ts.iso || '') + '">' + escapeHtml(ts.relative) + '</div>' +
+              '</td>' +
+              '<td class="py-3.5 px-4 whitespace-nowrap">' +
+                '<div class="flex items-center gap-2.5">' +
+                  '<span class="w-7 h-7 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-300 font-bold text-xs inline-flex items-center justify-center shrink-0">' +
+                    escapeHtml(initial) +
+                  '</span>' +
+                  '<span class="font-semibold text-slate-100">' + escapeHtml(s.adminUser) + '</span>' +
+                '</div>' +
+              '</td>' +
+              '<td class="py-3.5 px-4 whitespace-nowrap">' +
+                '<span class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700/80 font-mono text-[11px] text-amber-300">' +
+                  escapeHtml(s.ip) +
+                '</span>' +
+              '</td>' +
+              '<td class="py-3.5 px-4 whitespace-nowrap">' +
+                '<div class="flex items-center gap-1.5">' +
+                  '<i class="fa-solid ' + (hasCoords ? 'fa-location-dot text-amber-400' : 'fa-circle-question text-slate-500') + ' text-xs"></i>' +
+                  '<span class="' + (loc === 'Unknown' ? 'text-slate-400' : 'text-slate-200 font-medium') + '">' + escapeHtml(loc) + '</span>' +
+                '</div>' +
+              '</td>' +
+              '<td class="py-3.5 px-4">' +
+                '<div class="flex items-center gap-2 text-slate-300" title="' + escapeHtml(s.userAgent || s.device) + '">' +
+                  '<i class="fa-solid ' + (isMobileDevice ? 'fa-mobile-screen-button' : 'fa-laptop') + ' text-slate-400 text-xs"></i>' +
+                  '<span>' + escapeHtml(s.device) + '</span>' +
+                '</div>' +
+              '</td>' +
+            '</tr>'
+          );
+        }).join('');
+
+        // Click mapped table row -> focus pin on Leaflet map
+        tbody.querySelectorAll('tr[data-session-id]').forEach((row) => {
+          row.addEventListener('click', () => {
+            const sid = row.getAttribute('data-session-id');
+            const target = sid && markerBySessionId[sid];
+            if (target && leafletMap) {
+              leafletMap.flyTo([target.lat, target.lng], Math.max(leafletMap.getZoom(), 8), { duration: 0.75 });
+              target.marker.openPopup();
+            }
+          });
+        });
+      }
+
+      async function loadSecuritySessions() {
+        const token = sessionStorage.getItem(AUTH_STORAGE_KEY);
+        if (!isValidSessionToken(token)) return;
+
+        const spinIcon = document.getElementById('refreshSpinIcon');
+        const syncLabel = document.getElementById('sessionsLastSyncedLabel');
+        if (spinIcon) spinIcon.classList.add('fa-spin');
+        if (syncLabel) syncLabel.textContent = 'Syncing audit records...';
+
+        let sessions = [];
+
+        try {
+          // If admin navigated from an existing session before login logging ran, record active session once
+          if (!sessionStorage.getItem(SESSION_LOGGED_KEY)) {
+            const savedUser = sessionStorage.getItem(USER_STORAGE_KEY) || deriveAdminName(token, '');
+            try {
+              const syncRes = await fetch('/api/admin-login', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Authorization': 'Bearer ' + token
+                },
+                body: JSON.stringify({
+                  action: 'sync_active_session',
+                  username: savedUser
+                })
+              });
+              if (syncRes.ok) {
+                const syncData = await syncRes.json();
+                if (syncData.session && syncData.session.id) {
+                  sessionStorage.setItem(SESSION_LOGGED_KEY, syncData.session.id);
+                }
+              } else if (isLocalDevHost()) {
+                const localEntry = recordLocalDevSession(savedUser);
+                sessionStorage.setItem(SESSION_LOGGED_KEY, localEntry.id);
+              }
+            } catch {
+              if (isLocalDevHost()) {
+                const localEntry = recordLocalDevSession(savedUser);
+                sessionStorage.setItem(SESSION_LOGGED_KEY, localEntry.id);
+              }
+            }
+          }
+
+          const res = await fetch('/api/admin-login', {
+            method: 'GET',
+            headers: {
+              'Authorization': 'Bearer ' + token,
+              'Accept': 'application/json'
+            }
+          });
+
+          if (res.status === 401) {
+            sessionStorage.removeItem(AUTH_STORAGE_KEY);
+            checkAuth();
+            return;
+          }
+
+          if (res.ok) {
+            const data = await res.json();
+            sessions = Array.isArray(data.sessions) ? data.sessions : [];
+          } else if (isLocalDevHost()) {
+            sessions = getLocalDevLogs();
+          }
+        } catch {
+          if (isLocalDevHost()) {
+            sessions = getLocalDevLogs();
+          }
+        } finally {
+          if (spinIcon) spinIcon.classList.remove('fa-spin');
+        }
+
+        renderKpis(sessions);
+        renderMapMarkers(sessions);
+        renderSessionsTable(sessions);
+
+        if (syncLabel) {
+          syncLabel.textContent = 'Updated ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        }
+      }
+
+      let initialized = false;
+      function initSecurityConsole() {
+        ensureMapInitialized();
+        loadSecuritySessions();
+        if (!initialized) {
+          initialized = true;
+          if (refreshBtn) {
+            refreshBtn.addEventListener('click', () => loadSecuritySessions());
+          }
+        }
+      }
+
+      checkAuth();
+    })();
+  </script>
+</body>
+</html>

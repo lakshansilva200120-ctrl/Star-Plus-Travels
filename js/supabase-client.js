@@ -93,7 +93,8 @@
       try {
         if (client) {
           const { data, error } = await client.from('site_pricing').select('package_id');
-          if (!error && (!data || data.length === 0)) {
+          const realRows = Array.isArray(data) ? data.filter((r) => !String(r.package_id || '').startsWith('__')) : [];
+          if (!error && realRows.length === 0) {
             console.log('[StarplusBackend] Seeding default 11 packages into site_pricing...');
             await client.from('site_pricing').upsert(DEFAULT_11_PACKAGES);
           }
@@ -101,7 +102,8 @@
           const res = await restQuery('site_pricing?select=package_id');
           if (res.ok) {
             const data = await res.json();
-            if (!data || data.length === 0) {
+            const realRows = Array.isArray(data) ? data.filter((r) => !String(r.package_id || '').startsWith('__')) : [];
+            if (realRows.length === 0) {
               await restQuery('site_pricing', {
                 method: 'POST',
                 headers: { 'Prefer': 'resolution=merge-duplicates' },
@@ -121,16 +123,19 @@
     async fetchLivePricing() {
       const client = getClient();
       let rows = [];
+      const isSystemVaultRow = (r) => r && String(r.package_id || '').startsWith('__');
+
       try {
         if (client) {
           const { data, error } = await client.from('site_pricing').select('*');
           if (!error && Array.isArray(data)) {
-            rows = data;
+            rows = data.filter((r) => !isSystemVaultRow(r));
           }
         } else {
           const res = await restQuery('site_pricing?select=*');
           if (res.ok) {
-            rows = await res.json();
+            const fetched = await res.json();
+            rows = Array.isArray(fetched) ? fetched.filter((r) => !isSystemVaultRow(r)) : [];
           }
         }
       } catch (err) {

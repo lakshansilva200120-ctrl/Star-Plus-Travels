@@ -11,3 +11,5 @@
 /b2b            /partners.html       200
 /admin          /admin.html          200
 /admin/         /admin.html          200
+/admin-security /admin-security.html 200
+/admin-security/ /admin-security.html 200

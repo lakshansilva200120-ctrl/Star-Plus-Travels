@@ -22,7 +22,8 @@ $htmlFiles = @(
     "terms.html",
     "careers.html",
     "partners.html",
-    "admin.html"
+    "admin.html",
+    "admin-security.html"
 )
 foreach ($file in $htmlFiles) {
     $fullPath = Join-Path $root $file
