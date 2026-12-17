@@ -3692,7 +3692,7 @@ html:not(.season-active) #holidayBannerTrack {
 .page-hero,
 .contact-hero,
 [data-hero],
-main > section:first-of-type {
+body:not(.security-hub-body) main > section:first-of-type {
   display: flex !important;
   visibility: visible !important;
   opacity: 1 !important;
