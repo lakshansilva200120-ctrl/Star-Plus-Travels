@@ -3,6 +3,8 @@
  * Handles GET (fetch current rates) and POST (update rates with admin passcode authentication).
  */
 
+import { verifyOpsSessionToken } from './admin-login.js';
+
 // In-memory runtime cache for serverless environment
 let inMemoryPricing = null;
 
@@ -355,14 +357,15 @@ export default async function handler(req, res) {
       const authHeader = req.headers['authorization'] || '';
       const providedToken = authHeader.replace(/^Bearer\s+/i, '').trim();
 
-      // Default staff passcode or env variable
+      // Default staff passcode or env variable + cryptographic signed spadm1 session token check
       const validPasscode = process.env.STARPLUS_ADMIN_PASSCODE || 'starplus2026';
+      const verifiedOps = verifyOpsSessionToken(providedToken);
 
-      // Verify token
-      if (providedToken && providedToken !== validPasscode && providedToken !== 'session_authenticated_staff') {
+      // Require non-empty valid token
+      if (!providedToken || (!verifiedOps.valid && providedToken !== validPasscode)) {
         return res.status(401).json({
           success: false,
-          message: 'Unauthorized: Invalid staff passcode or credentials'
+          message: 'Unauthorized: Valid staff authentication session required'
         });
       }
 

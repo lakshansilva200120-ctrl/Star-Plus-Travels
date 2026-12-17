@@ -37,6 +37,14 @@
   <script src="js/supabase-client.js?v=6.2.4"></script>
 
   <style>
+    /* Strict Authentication Lock: Dashboard stays display:none until verified server session succeeds */
+    #adminDashboard {
+      display: none !important;
+    }
+    #adminDashboard.is-authenticated {
+      display: flex !important;
+    }
+
     /* Admin Specific Styling */
     .admin-glass-panel {
       background: rgba(15, 23, 42, 0.75);
@@ -334,20 +342,21 @@
       <!-- Login Form -->
       <form id="staffLoginForm" class="mt-8 space-y-4 relative z-10">
         <div>
-          <label for="staffIdentifier" class="block text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-1.5">
-            Admin Name or Email <span class="text-slate-500 font-normal">(Optional)</span>
+          <label for="staffIdentifier" class="block text-xs font-bold uppercase tracking-wider text-amber-400 mb-1.5">
+            Staff Username
           </label>
           <div class="relative">
             <input 
               type="text" 
               id="staffIdentifier" 
               name="username" 
+              required
               maxlength="80"
-              placeholder="e.g. Operations Specialist or email..." 
+              placeholder="Enter authorized staff username..." 
               autocomplete="username"
-              class="admin-input w-full px-4 py-3 pl-10 rounded-xl text-sm"
+              class="admin-input w-full px-4 py-3.5 pl-11 rounded-xl text-sm"
             >
-            <i class="fa-solid fa-user-check absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+            <i class="fa-solid fa-user-shield absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
           </div>
         </div>
 
@@ -410,9 +419,9 @@
   </section>
 
   <!-- =========================================================================
-       2. STAFF DASHBOARD MAIN INTERFACE
+       2. STAFF DASHBOARD MAIN INTERFACE (Hidden by default until verified)
        ========================================================================= -->
-  <div id="adminDashboard" class="hidden flex-1 flex flex-col">
+  <div id="adminDashboard" class="hidden flex-1 flex flex-col" style="display: none;" aria-hidden="true">
     <!-- Operations Hub Header -->
     <header class="sticky top-0 z-40 bg-[#080e1a]/90 backdrop-blur-xl border-b border-amber-500/20 px-4 sm:px-8 py-3.5 flex flex-wrap lg:flex-nowrap items-center justify-between gap-3">
       <div class="flex items-center gap-3 shrink-0">
@@ -464,11 +473,11 @@
         <a 
           href="/admin-security.html" 
           id="adminSecurityNavBtn"
-          class="px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-300 hover:text-amber-200 text-xs font-bold transition-all flex items-center gap-1.5"
-          title="View Security & Active Sessions Console"
+          aria-label="Security"
+          title="Security"
+          class="w-9 h-9 rounded-full bg-slate-900 hover:bg-amber-500/20 border border-amber-500/40 hover:border-amber-400/70 text-amber-400 hover:text-amber-300 transition-all inline-flex items-center justify-center shadow-sm shrink-0"
         >
-          <i class="fa-solid fa-shield-halved text-[11px] text-amber-400"></i>
-          <span class="hidden sm:inline">Security &amp; Sessions</span>
+          <i class="fa-solid fa-shield-halved text-xs text-amber-400" aria-hidden="true"></i>
         </a>
 
         <a 
@@ -1260,12 +1269,17 @@
       // Local reference inside IIFE
       const supabase = window._supabase;
 
-      // Passcode configurations (client check with server audit endpoint logging)
-      const AUTH_STORAGE_KEY = 'starplus_staff_auth_token';
-      const USER_STORAGE_KEY = 'starplus_staff_user';
+      // Strict Server-Verified Session Configuration (Zero client-side hardcoded passcodes or auto-login bypasses)
+      const AUTH_STORAGE_KEY = 'starplus_ops_hub_token_v2';
+      const LEGACY_AUTH_KEY = 'starplus_staff_auth_token';
+      const USER_STORAGE_KEY = 'starplus_ops_hub_user_v2';
       const SESSION_LOGGED_KEY = 'starplus_session_logged_id';
-      const LOCAL_DEV_LOGS_KEY = 'starplus_local_admin_login_logs';
-      const VALID_PASSCODES = ['starplus@admin', 'starplus2026', 'admin123', 'starplus@dubai'];
+
+      // Purge any legacy client-side passcode token from older builds immediately
+      try {
+        sessionStorage.removeItem(LEGACY_AUTH_KEY);
+        localStorage.removeItem(LEGACY_AUTH_KEY);
+      } catch {}
 
       // Elements
       const authGate = document.getElementById('authGateSection');
@@ -1285,143 +1299,173 @@
       const toastTitle = document.getElementById('toastTitle');
       const toastBody = document.getElementById('toastBody');
 
-      function deriveAdminName(passcode, customInput) {
-        const trimmed = String(customInput || '').trim();
-        if (trimmed) return trimmed;
-        const map = {
-          'starplus@admin': 'Senior Admin',
-          'starplus@dubai': 'Dubai Operations Desk',
-          'starplus2026': 'Operations Specialist',
-          'admin123': 'Staff Admin'
-        };
-        return map[passcode] || 'Operations Specialist';
+      function hasSignedOpsTokenFormat(token) {
+        return typeof token === 'string' && token.startsWith('spadm1.') && token.split('.').length === 4;
       }
 
-      function recordLocalDevSession(adminUser) {
+      function clearOpsSessionState() {
         try {
-          const ua = String(navigator.userAgent || '');
-          let browser = 'Web Browser';
-          let m = null;
-          if ((m = ua.match(/EdgA?\/([\d.]+)/))) browser = 'Edge ' + m[1].split('.')[0];
-          else if ((m = ua.match(/Chrome\/([\d.]+)/))) browser = 'Chrome ' + m[1].split('.')[0];
-          else if ((m = ua.match(/Firefox\/([\d.]+)/))) browser = 'Firefox ' + m[1].split('.')[0];
-          else if ((m = ua.match(/Version\/([\d.]+).*Safari/))) browser = 'Safari ' + m[1].split('.')[0];
-          const os = /Windows/i.test(ua) ? 'Windows 10/11' : /Mac OS X/i.test(ua) ? 'macOS' : /iPhone/i.test(ua) ? 'iPhone (iOS)' : /Android/i.test(ua) ? 'Android' : 'Unknown OS';
-          const entry = {
-            id: 'local_' + Date.now(),
-            adminUser: adminUser || 'Operations Specialist',
-            ip: '127.0.0.1',
-            city: 'Localhost',
-            country: 'Local Dev',
-            lat: null,
-            lng: null,
-            userAgent: ua,
-            device: browser + ' • ' + os,
-            timestamp: new Date().toISOString()
-          };
-          const raw = localStorage.getItem(LOCAL_DEV_LOGS_KEY);
-          const prev = raw ? JSON.parse(raw) : [];
-          const next = [entry, ...(Array.isArray(prev) ? prev : [])].slice(0, 100);
-          localStorage.setItem(LOCAL_DEV_LOGS_KEY, JSON.stringify(next));
-          return entry;
-        } catch {
-          return { id: 'local_' + Date.now() };
-        }
+          sessionStorage.removeItem(AUTH_STORAGE_KEY);
+          sessionStorage.removeItem(LEGACY_AUTH_KEY);
+          sessionStorage.removeItem(USER_STORAGE_KEY);
+          sessionStorage.removeItem('starplus_staff_user');
+          sessionStorage.removeItem(SESSION_LOGGED_KEY);
+          localStorage.removeItem(AUTH_STORAGE_KEY);
+          localStorage.removeItem(LEGACY_AUTH_KEY);
+        } catch {}
+        try {
+          document.cookie = 'sp_ops_session=; Max-Age=0; path=/; SameSite=Strict';
+        } catch {}
       }
 
-      // Check current session auth
-      function checkAuth() {
-        const token = sessionStorage.getItem(AUTH_STORAGE_KEY);
-        if (token && (VALID_PASSCODES.includes(token) || token === 'session_authenticated_staff')) {
-          const savedUser = sessionStorage.getItem(USER_STORAGE_KEY) || deriveAdminName(token, '');
-          if (staffSessionNameEl) staffSessionNameEl.textContent = savedUser;
-          authGate.classList.add('hidden');
-          dashboard.classList.remove('hidden');
-          initDashboard();
-        } else {
-          authGate.classList.remove('hidden');
+      function lockAndShowLoginScreen() {
+        if (dashboard) {
+          dashboard.classList.remove('is-authenticated');
           dashboard.classList.add('hidden');
+          dashboard.style.display = 'none';
+          dashboard.setAttribute('aria-hidden', 'true');
+        }
+        if (authGate) {
+          authGate.classList.remove('hidden');
+          authGate.style.display = 'flex';
         }
       }
 
-      // Login form submission -> POST /api/admin-login (records IP, location, device & timestamp)
+      function unlockAuthenticatedDashboard(adminUser) {
+        const displayUser = String(adminUser || 'Operations Specialist').trim() || 'Operations Specialist';
+        if (staffSessionNameEl) staffSessionNameEl.textContent = displayUser;
+        if (authGate) {
+          authGate.classList.add('hidden');
+          authGate.style.display = 'none';
+        }
+        if (dashboard) {
+          dashboard.classList.remove('hidden');
+          dashboard.classList.add('is-authenticated');
+          dashboard.style.display = 'flex';
+          dashboard.setAttribute('aria-hidden', 'false');
+        }
+        initDashboard();
+        if (typeof window.loadAdminTotalViews === 'function') {
+          window.loadAdminTotalViews();
+        }
+        if (typeof window.setupAuthenticatedMeetingHub === 'function') {
+          window.setupAuthenticatedMeetingHub();
+        }
+      }
+
+      function showLoginError(message) {
+        if (loginErrorText) {
+          loginErrorText.textContent = message || 'Invalid username or access passcode. Unauthorized attempts are logged.';
+        }
+        if (loginErrorMsg) {
+          loginErrorMsg.classList.remove('hidden');
+        }
+      }
+
+      // Verify existing signed session with the server before ever revealing the dashboard
+      async function checkAuth() {
+        lockAndShowLoginScreen();
+
+        const token = sessionStorage.getItem(AUTH_STORAGE_KEY);
+        if (!hasSignedOpsTokenFormat(token)) {
+          clearOpsSessionState();
+          return;
+        }
+
+        try {
+          const res = await fetch('/api/admin-login?action=verify', {
+            method: 'GET',
+            credentials: 'same-origin',
+            headers: {
+              'Authorization': 'Bearer ' + token,
+              'Accept': 'application/json'
+            }
+          });
+
+          if (!res.ok) {
+            clearOpsSessionState();
+            lockAndShowLoginScreen();
+            return;
+          }
+
+          const data = await res.json();
+          if (data && data.authenticated === true) {
+            const resolvedUser = data.adminUser || sessionStorage.getItem(USER_STORAGE_KEY) || 'Operations Specialist';
+            sessionStorage.setItem(USER_STORAGE_KEY, resolvedUser);
+            unlockAuthenticatedDashboard(resolvedUser);
+          } else {
+            clearOpsSessionState();
+            lockAndShowLoginScreen();
+          }
+        } catch {
+          clearOpsSessionState();
+          lockAndShowLoginScreen();
+        }
+      }
+
+      // Login form submission -> strict POST /api/admin-login (no empty inputs, no client-side bypass)
       loginForm.addEventListener('submit', async (e) => {
         e.preventDefault();
-        const entered = passcodeField.value.trim();
-        const customUser = identifierField ? identifierField.value.trim() : '';
-        const isLocalDev = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+        const username = identifierField ? identifierField.value.trim() : '';
+        const entered = passcodeField ? passcodeField.value.trim() : '';
 
         loginErrorMsg.classList.add('hidden');
-        passcodeField.classList.remove('border-rose-500');
+        if (identifierField) identifierField.classList.remove('border-rose-500');
+        if (passcodeField) passcodeField.classList.remove('border-rose-500');
+
+        // Never allow empty username or passcode to submit or pass
+        if (!username || !entered) {
+          showLoginError('Please enter both your staff username and access passcode.');
+          if (!username && identifierField) {
+            identifierField.classList.add('border-rose-500');
+            identifierField.focus();
+          } else if (passcodeField) {
+            passcodeField.classList.add('border-rose-500');
+            passcodeField.focus();
+          }
+          return;
+        }
+
         if (loginSubmitBtn) loginSubmitBtn.disabled = true;
         if (loginSubmitBtnText) loginSubmitBtnText.textContent = 'Authenticating...';
 
         try {
           const res = await fetch('/api/admin-login', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ passcode: entered, username: customUser })
+            credentials: 'same-origin',
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: JSON.stringify({
+              username: username,
+              passcode: entered
+            })
           });
 
-          if (res.status === 401) {
-            throw new Error('INVALID_CREDENTIALS');
+          let data = {};
+          try {
+            data = await res.json();
+          } catch {
+            data = {};
           }
 
-          if (res.ok) {
-            const data = await res.json();
-            const resolvedUser = data.adminUser || deriveAdminName(entered, customUser);
-            sessionStorage.setItem(AUTH_STORAGE_KEY, entered);
-            sessionStorage.setItem(USER_STORAGE_KEY, resolvedUser);
-            if (data.session && data.session.id) {
-              sessionStorage.setItem(SESSION_LOGGED_KEY, data.session.id);
+          if (!res.ok || data.authenticated !== true || !hasSignedOpsTokenFormat(data.token)) {
+            showLoginError(data.message || data.error || 'Invalid username or access passcode. Unauthorized attempts are logged.');
+            if (passcodeField) {
+              passcodeField.classList.add('border-rose-500');
+              passcodeField.focus();
             }
-            if (staffSessionNameEl) staffSessionNameEl.textContent = resolvedUser;
-            authGate.classList.add('hidden');
-            dashboard.classList.remove('hidden');
-            initDashboard();
-            showToast('Authentication Successful', 'Welcome to Starplus Operations Hub');
             return;
           }
 
-          if (isLocalDev && VALID_PASSCODES.includes(entered)) {
-            const resolvedUser = deriveAdminName(entered, customUser);
-            const localEntry = recordLocalDevSession(resolvedUser);
-            sessionStorage.setItem(AUTH_STORAGE_KEY, entered);
-            sessionStorage.setItem(USER_STORAGE_KEY, resolvedUser);
-            sessionStorage.setItem(SESSION_LOGGED_KEY, localEntry.id);
-            if (staffSessionNameEl) staffSessionNameEl.textContent = resolvedUser;
-            authGate.classList.add('hidden');
-            dashboard.classList.remove('hidden');
-            initDashboard();
-            showToast('Authentication Successful', 'Welcome to Starplus Operations Hub');
-            return;
-          }
-
-          throw new Error('AUTH_SERVER_ERROR');
-        } catch (err) {
-          if (err.message !== 'INVALID_CREDENTIALS' && isLocalDev && VALID_PASSCODES.includes(entered)) {
-            const resolvedUser = deriveAdminName(entered, customUser);
-            const localEntry = recordLocalDevSession(resolvedUser);
-            sessionStorage.setItem(AUTH_STORAGE_KEY, entered);
-            sessionStorage.setItem(USER_STORAGE_KEY, resolvedUser);
-            sessionStorage.setItem(SESSION_LOGGED_KEY, localEntry.id);
-            if (staffSessionNameEl) staffSessionNameEl.textContent = resolvedUser;
-            authGate.classList.add('hidden');
-            dashboard.classList.remove('hidden');
-            initDashboard();
-            showToast('Authentication Successful', 'Welcome to Starplus Operations Hub');
-            return;
-          }
-
-          if (loginErrorText) {
-            loginErrorText.textContent =
-              err.message === 'INVALID_CREDENTIALS'
-                ? 'Invalid access key. Unauthorized attempts are logged.'
-                : 'Unable to verify passcode. Please check your connection and try again.';
-          }
-          loginErrorMsg.classList.remove('hidden');
-          passcodeField.classList.add('border-rose-500');
-          passcodeField.focus();
+          const resolvedUser = data.adminUser || username;
+          sessionStorage.setItem(AUTH_STORAGE_KEY, data.token);
+          sessionStorage.setItem(USER_STORAGE_KEY, resolvedUser);
+          unlockAuthenticatedDashboard(resolvedUser);
+          showToast('Authentication Successful', 'Welcome to Starplus Operations Hub');
+        } catch {
+          showLoginError('Unable to reach authentication service. Please check your connection and try again.');
         } finally {
           if (loginSubmitBtn) loginSubmitBtn.disabled = false;
           if (loginSubmitBtnText) loginSubmitBtnText.textContent = 'Authenticate & Enter Hub';
@@ -1436,12 +1480,32 @@
         icon.className = isPassword ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye';
       });
 
-      // Logout handler
+      // Logout handler: clears session token & cookie and immediately returns to login screen
       logoutBtn.addEventListener('click', () => {
-        sessionStorage.removeItem(AUTH_STORAGE_KEY);
-        sessionStorage.removeItem(USER_STORAGE_KEY);
-        sessionStorage.removeItem(SESSION_LOGGED_KEY);
-        window.location.href = '/';
+        clearOpsSessionState();
+        fetch('/api/admin-login', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'logout' })
+        }).catch(() => {});
+
+        if (identifierField) {
+          identifierField.value = '';
+          identifierField.classList.remove('border-rose-500');
+        }
+        if (passcodeField) {
+          passcodeField.value = '';
+          passcodeField.classList.remove('border-rose-500');
+        }
+        if (loginErrorMsg) {
+          loginErrorMsg.classList.add('hidden');
+        }
+
+        lockAndShowLoginScreen();
+        if (identifierField) {
+          identifierField.focus();
+        }
       });
 
       // Deterministic Tab Switcher Function
@@ -2583,7 +2647,7 @@
           await Promise.all(allToSync.map(row => window.StarplusBackend.upsertPricingRow(row)));
         }
 
-        const token = sessionStorage.getItem(AUTH_STORAGE_KEY) || 'session_authenticated_staff';
+        const token = sessionStorage.getItem(AUTH_STORAGE_KEY) || '';
         const res = await window.StarplusPricing.savePricing(currentPricing, token);
 
         globalSaveBtn.disabled = false;
@@ -4031,7 +4095,7 @@
         console.error('Error loading views in admin:', err);
       }
     }
-    window.addEventListener('DOMContentLoaded', loadViews);
+    window.loadAdminTotalViews = loadViews;
 
     // Scheduled Birthday Celebration Banner (May 22, 00:00–11:59:59 Asia/Dubai UTC+4)
     (function initDinuBirthdayBanner() {
@@ -4399,11 +4463,12 @@
         }, 1000);
       }
 
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', setupAdminMeetingListeners);
-      } else {
+      let meetingListenersBound = false;
+      window.setupAuthenticatedMeetingHub = function() {
+        if (meetingListenersBound) return;
+        meetingListenersBound = true;
         setupAdminMeetingListeners();
-      }
+      };
     })();
   </script>
 </body>

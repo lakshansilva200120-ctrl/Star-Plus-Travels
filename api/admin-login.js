@@ -1,16 +1,17 @@
 /**
- * Star Plus Travel & Tourism LLC — Admin Authentication & Login Security Audit API
+ * Star Plus Travel & Tourism LLC — Operations Hub Staff Authentication & Login Audit API (/api/admin-login.js)
  *
  * POST /api/admin-login
- *   - Validates staff passcode (or active session token for initial active-session sync)
- *   - Captures client IP, approximate city/country, lat/lng from Vercel edge headers,
- *     and parses User-Agent into a clean Browser / OS label
- *   - Persists the session record in Supabase (`admin_login_logs` table if created,
- *     with automatic AES-256-GCM encrypted persistence in `site_pricing` keeping the latest 100 entries)
+ *   - `action === 'logout'`: clears `sp_ops_session` HttpOnly cookie
+ *   - Default sign-in: requires non-empty `{ username, passcode }` (or `password`),
+ *     validates strictly on the server via constant-time `crypto.timingSafeEqual`,
+ *     logs IP / approximate city & country / lat & lng / device / username / timestamp to Supabase,
+ *     and issues an HMAC-SHA256 signed session token (`spadm1.<exp>.<userB64>.<sig>`).
  *
- * GET /api/admin-login
- *   - Requires valid `Authorization: Bearer <staff-token>`
- *   - Returns the latest 100 recorded admin login sessions (newest first)
+ * GET /api/admin-login?action=verify
+ *   - Verifies `Authorization: Bearer <token>` (or `sp_ops_session` cookie) server-side
+ *   - Returns `{ success: true, authenticated: true, adminUser }` ONLY for valid non-expired tokens
+ *   - Never exposes security session logs (those remain strictly on `/api/security-auth`)
  */
 
 import crypto from 'node:crypto';
@@ -19,9 +20,21 @@ const SUPABASE_FALLBACK_URL = 'https://wzxeuqoaafnchgeaibzn.supabase.co';
 const SUPABASE_FALLBACK_KEY = 'sb_publishable_E1oAdQukxCsZ97wXtq34-Q_UsiweL3W';
 const VAULT_ROW_ID = '__ADMIN_LOGIN_LOGS_V1__';
 const MAX_LOG_ENTRIES = 100;
+const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
 
-// Warm serverless fallback cache
 let memoryLogsCache = [];
+
+function timingSafeStringEqual(input, expected) {
+  if (typeof input !== 'string' || typeof expected !== 'string') {
+    return false;
+  }
+  const bufA = Buffer.from(input, 'utf8');
+  const bufB = Buffer.from(expected, 'utf8');
+  if (bufA.length !== bufB.length) {
+    return false;
+  }
+  return crypto.timingSafeEqual(bufA, bufB);
+}
 
 function getValidPasscodes() {
   const envCode = (process.env.STARPLUS_ADMIN_PASSCODE || '').trim();
@@ -29,22 +42,103 @@ function getValidPasscodes() {
   return Array.from(new Set([envCode, ...defaults].filter(Boolean)));
 }
 
-function isAuthorizedToken(token) {
-  if (!token) return false;
-  const cleaned = String(token).trim();
-  if (!cleaned) return false;
-  if (cleaned === 'session_authenticated_staff') return true;
-  return getValidPasscodes().includes(cleaned);
+function getOpsTokenSecret() {
+  const seed =
+    process.env.STARPLUS_ADMIN_PASSCODE ||
+    process.env.SECURITY_ADMIN_PASS ||
+    'starplus-ops-hub-hmac-secret-v2';
+  return crypto
+    .createHash('sha256')
+    .update(`sp-ops-hub-token-v2::${seed}`, 'utf8')
+    .digest();
 }
 
-function deriveDefaultAdminLabel(passcode) {
-  const map = {
-    'starplus@admin': 'Senior Admin',
-    'starplus@dubai': 'Dubai Operations Desk',
-    'starplus2026': 'Operations Specialist',
-    'admin123': 'Staff Admin'
-  };
-  return map[passcode] || 'Operations Specialist';
+export function createOpsSessionToken(adminUser) {
+  const exp = Date.now() + SESSION_TTL_MS;
+  const userB64 = Buffer.from(String(adminUser || 'Operations Staff'), 'utf8').toString('base64url');
+  const payload = `${exp}.${userB64}`;
+  const sig = crypto
+    .createHmac('sha256', getOpsTokenSecret())
+    .update(payload, 'utf8')
+    .digest('hex');
+  return `spadm1.${payload}.${sig}`;
+}
+
+export function verifyOpsSessionToken(token) {
+  if (!token || typeof token !== 'string' || !token.startsWith('spadm1.')) {
+    return { valid: false, adminUser: null };
+  }
+  const parts = token.split('.');
+  if (parts.length !== 4) {
+    return { valid: false, adminUser: null };
+  }
+  const exp = Number(parts[1]);
+  if (!Number.isFinite(exp) || Date.now() > exp) {
+    return { valid: false, adminUser: null };
+  }
+  const payload = `${parts[1]}.${parts[2]}`;
+  const providedSig = parts[3];
+  const expectedSig = crypto
+    .createHmac('sha256', getOpsTokenSecret())
+    .update(payload, 'utf8')
+    .digest('hex');
+
+  if (!timingSafeStringEqual(providedSig, expectedSig)) {
+    return { valid: false, adminUser: null };
+  }
+
+  let adminUser = 'Operations Specialist';
+  try {
+    adminUser = Buffer.from(parts[2], 'base64url').toString('utf8') || 'Operations Specialist';
+  } catch {}
+  return { valid: true, adminUser };
+}
+
+function parseCookies(cookieHeader) {
+  const out = {};
+  if (!cookieHeader || typeof cookieHeader !== 'string') return out;
+  cookieHeader.split(';').forEach((pair) => {
+    const idx = pair.indexOf('=');
+    if (idx > 0) {
+      const k = pair.slice(0, idx).trim();
+      const v = pair.slice(idx + 1).trim();
+      out[k] = decodeURIComponent(v);
+    }
+  });
+  return out;
+}
+
+function verifyStaffCredentials(submittedUser, submittedPass) {
+  if (!submittedUser || !submittedPass) {
+    return false;
+  }
+
+  // 1. Check dedicated SECURITY_ADMIN_USER + SECURITY_ADMIN_PASS pair if configured
+  const secUser = (process.env.SECURITY_ADMIN_USER || '').trim();
+  const secPass = (process.env.SECURITY_ADMIN_PASS || '').trim();
+  if (secUser && secPass) {
+    const uOk = timingSafeStringEqual(submittedUser, secUser);
+    const pOk = timingSafeStringEqual(submittedPass, secPass);
+    if (uOk && pOk) {
+      return true;
+    }
+  }
+
+  // 2. Check optional ADMIN_USER / STARPLUS_ADMIN_USER if configured
+  const configuredOpsUser = (process.env.STARPLUS_ADMIN_USER || process.env.ADMIN_USER || '').trim();
+  if (configuredOpsUser && !timingSafeStringEqual(submittedUser, configuredOpsUser)) {
+    return false;
+  }
+
+  // 3. Validate passcode against configured server passcodes using constant-time comparison
+  const validCodes = getValidPasscodes();
+  let matched = false;
+  for (const code of validCodes) {
+    if (timingSafeStringEqual(submittedPass, code)) {
+      matched = true;
+    }
+  }
+  return matched;
 }
 
 function getVaultKey() {
@@ -66,8 +160,7 @@ function encryptLogsPayload(logs) {
 }
 
 function decryptLogsPayload(raw) {
-  if (!raw || typeof raw !== 'string') return [];
-  if (!raw.startsWith('enc:v1:')) return [];
+  if (!raw || typeof raw !== 'string' || !raw.startsWith('enc:v1:')) return [];
   try {
     const parts = raw.split(':');
     if (parts.length !== 5) return [];
@@ -221,7 +314,6 @@ async function fetchStoredSessions() {
     'Accept': 'application/json'
   };
 
-  // 1. Try dedicated admin_login_logs table first
   try {
     const tableRes = await fetch(
       `${url}/rest/v1/admin_login_logs?select=*&order=created_at.desc&limit=${MAX_LOG_ENTRIES}`,
@@ -232,14 +324,11 @@ async function fetchStoredSessions() {
       if (Array.isArray(rows)) {
         const normalized = rows.map(normalizeRowToSession).filter(Boolean);
         memoryLogsCache = normalized;
-        return { sessions: normalized, storage: 'admin_login_logs' };
+        return normalized;
       }
     }
-  } catch (err) {
-    console.warn('[api/admin-login] admin_login_logs query skipped:', err.message);
-  }
+  } catch {}
 
-  // 2. Fallback to AES-256-GCM encrypted vault row inside existing site_pricing table
   try {
     const vaultRes = await fetch(
       `${url}/rest/v1/site_pricing?package_id=eq.${encodeURIComponent(VAULT_ROW_ID)}&select=promo_badge,updated_at`,
@@ -253,15 +342,12 @@ async function fetchStoredSessions() {
           .filter(Boolean)
           .slice(0, MAX_LOG_ENTRIES);
         memoryLogsCache = decrypted;
-        return { sessions: decrypted, storage: 'site_pricing_encrypted_vault' };
+        return decrypted;
       }
-      return { sessions: memoryLogsCache.slice(0, MAX_LOG_ENTRIES), storage: 'site_pricing_encrypted_vault' };
     }
-  } catch (err) {
-    console.warn('[api/admin-login] Vault read failed:', err.message);
-  }
+  } catch {}
 
-  return { sessions: memoryLogsCache.slice(0, MAX_LOG_ENTRIES), storage: 'memory' };
+  return memoryLogsCache.slice(0, MAX_LOG_ENTRIES);
 }
 
 async function appendLoginSession(record) {
@@ -273,13 +359,11 @@ async function appendLoginSession(record) {
     'Accept': 'application/json'
   };
 
-  // Always keep warm cache updated (latest 100)
   memoryLogsCache = [
     record,
     ...memoryLogsCache.filter((item) => item && item.id !== record.id)
   ].slice(0, MAX_LOG_ENTRIES);
 
-  // 1. Attempt insert into dedicated admin_login_logs table
   try {
     const insertRes = await fetch(`${url}/rest/v1/admin_login_logs`, {
       method: 'POST',
@@ -299,7 +383,6 @@ async function appendLoginSession(record) {
     });
 
     if (insertRes.ok) {
-      // Prune entries older than the latest 100
       try {
         const staleRes = await fetch(
           `${url}/rest/v1/admin_login_logs?select=id&order=created_at.desc&offset=${MAX_LOG_ENTRIES}`,
@@ -316,23 +399,20 @@ async function appendLoginSession(record) {
           }
         }
       } catch {}
-      return 'admin_login_logs';
+      return;
     }
-  } catch (err) {
-    console.warn('[api/admin-login] admin_login_logs insert skipped:', err.message);
-  }
+  } catch {}
 
-  // 2. Persist encrypted latest-100 list in existing site_pricing table
   try {
-    const current = await fetchStoredSessions();
+    const existing = await fetchStoredSessions();
     const merged = [
       record,
-      ...(current.sessions || []).filter((item) => item && item.id !== record.id)
+      ...existing.filter((item) => item && item.id !== record.id)
     ].slice(0, MAX_LOG_ENTRIES);
     memoryLogsCache = merged;
 
     const encryptedVault = encryptLogsPayload(merged);
-    const upsertRes = await fetch(`${url}/rest/v1/site_pricing`, {
+    await fetch(`${url}/rest/v1/site_pricing`, {
       method: 'POST',
       headers: {
         ...headers,
@@ -348,19 +428,29 @@ async function appendLoginSession(record) {
         updated_at: record.timestamp
       })
     });
-
-    if (upsertRes.ok) {
-      return 'site_pricing_encrypted_vault';
-    }
   } catch (err) {
     console.warn('[api/admin-login] Vault upsert failed:', err.message);
   }
+}
 
-  return 'memory';
+async function readJsonBody(req) {
+  if (req.body && typeof req.body === 'object') return req.body;
+  if (typeof req.body === 'string') {
+    try { return JSON.parse(req.body); } catch { return {}; }
+  }
+  try {
+    const chunks = [];
+    for await (const chunk of req) {
+      chunks.push(typeof chunk === 'string' ? Buffer.from(chunk) : chunk);
+    }
+    if (!chunks.length) return {};
+    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  } catch {
+    return {};
+  }
 }
 
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -370,58 +460,68 @@ export default async function handler(req, res) {
     return res.status(200).end();
   }
 
-  // GET: Security session logs are strictly protected via /api/security-auth
+  // GET: Server-side session verification for /admin.html (never returns audit log rows)
   if (req.method === 'GET') {
-    return res.status(403).json({
-      success: false,
-      error: 'Use /api/security-auth with SECURITY_ADMIN_USER and SECURITY_ADMIN_PASS credentials.'
+    const authHeader = req.headers['authorization'] || '';
+    const bearerToken = authHeader.replace(/^Bearer\s+/i, '').trim();
+    const cookies = parseCookies(req.headers['cookie']);
+    const candidateToken = bearerToken || cookies.sp_ops_session || '';
+
+    const verification = verifyOpsSessionToken(candidateToken);
+    if (!verification.valid) {
+      return res.status(401).json({
+        success: false,
+        authenticated: false,
+        message: 'Unauthorized: Please sign in with valid staff credentials.'
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      authenticated: true,
+      adminUser: verification.adminUser
     });
   }
 
-  // POST: Authenticate admin sign-in (or sync active session) & record security audit entry
+  // POST: Authenticate or Logout
   if (req.method === 'POST') {
     try {
-      let body = req.body;
-      if (typeof body === 'string') {
-        try {
-          body = JSON.parse(body);
-        } catch {
-          body = {};
-        }
-      }
-      body = body && typeof body === 'object' ? body : {};
-
+      const body = await readJsonBody(req);
       const action = String(body.action || 'login').trim();
-      const passcode = String(body.passcode || '').trim();
-      const authHeader = req.headers['authorization'] || '';
-      const bearerToken = authHeader.replace(/^Bearer\s+/i, '').trim();
 
-      let matchedCredential = '';
-      if (action === 'sync_active_session') {
-        if (!isAuthorizedToken(bearerToken)) {
-          return res.status(401).json({
-            success: false,
-            message: 'Unauthorized active session token.'
-          });
-        }
-        matchedCredential = bearerToken;
-      } else {
-        if (!getValidPasscodes().includes(passcode)) {
-          return res.status(401).json({
-            success: false,
-            message: 'Invalid access key. Unauthorized attempts are logged.'
-          });
-        }
-        matchedCredential = passcode;
+      if (action === 'logout') {
+        res.setHeader(
+          'Set-Cookie',
+          'sp_ops_session=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict'
+        );
+        return res.status(200).json({
+          success: true,
+          loggedOut: true
+        });
       }
 
-      const rawUser = String(body.adminEmail || body.username || '').trim().slice(0, 80);
-      const adminUser = rawUser || deriveDefaultAdminLabel(matchedCredential);
+      const submittedUser = String(body.username || body.adminEmail || '').trim().slice(0, 80);
+      const submittedPass = String(body.password || body.passcode || '').trim();
+
+      if (!submittedUser || !submittedPass) {
+        return res.status(400).json({
+          success: false,
+          message: 'Both username and access passcode are required.'
+        });
+      }
+
+      if (!verifyStaffCredentials(submittedUser, submittedPass)) {
+        return res.status(401).json({
+          success: false,
+          message: 'Invalid username or access passcode. Unauthorized attempts are logged.'
+        });
+      }
+
       const ip = extractClientIp(req);
       const city = safeDecodeHeader(req.headers['x-vercel-ip-city'], 'Unknown');
       const country = formatCountryDisplay(req.headers['x-vercel-ip-country']);
       const lat = parseCoordinate(req.headers['x-vercel-ip-latitude'], -90, 90);
-      const lng = parseCoordinate(req.headers['x-vercel-ip-longitude'], -180, 180);
+      const lng = parseCoordinate(req.headers['x-vercel-ip-longitude'], -180, 90 * 2);
       const userAgent = String(req.headers['user-agent'] || '').slice(0, 500);
       const device = parseUserAgentLabel(userAgent);
       const timestamp = new Date().toISOString();
@@ -429,7 +529,7 @@ export default async function handler(req, res) {
 
       const sessionRecord = {
         id,
-        adminUser,
+        adminUser: submittedUser,
         ip,
         city,
         country,
@@ -442,11 +542,17 @@ export default async function handler(req, res) {
 
       await appendLoginSession(sessionRecord);
 
+      const token = createOpsSessionToken(submittedUser);
+      res.setHeader(
+        'Set-Cookie',
+        `sp_ops_session=${encodeURIComponent(token)}; Path=/; Max-Age=43200; HttpOnly; Secure; SameSite=Strict`
+      );
+
       return res.status(200).json({
         success: true,
         authenticated: true,
-        adminUser,
-        session: sessionRecord
+        token,
+        adminUser: submittedUser
       });
     } catch (err) {
       console.error('[api/admin-login] Error:', err);
