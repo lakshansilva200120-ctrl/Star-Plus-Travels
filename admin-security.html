@@ -104,9 +104,9 @@
       max-height: none !important;
     }
 
-    /* Dark filter fallback if standard OpenStreetMap tiles are used when Carto CDN is unreachable */
-    #security-map.osm-dark-fallback .leaflet-tile-pane {
-      filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%);
+    /* Luxury dark theme filter applied strictly to OpenStreetMap tile pane (markers & popups stay true gold/dark) */
+    #security-map .leaflet-tile-pane {
+      filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
     }
 
     .session-row-selected {
@@ -791,36 +791,12 @@
           scrollWheelZoom: true
         });
 
-        // Primary: Free CartoDB Dark Matter tiles (zero API key required)
-        let cartoLoads = 0;
-        let cartoErrors = 0;
-        let switchedToFallback = false;
-
-        const cartoDarkLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>',
-          subdomains: 'abcd',
+        // Free OpenStreetMap tiles (zero API key, zero watermark, styled with dark CSS tile-pane filter)
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '&copy; OpenStreetMap contributors',
           maxZoom: 19
-        });
+        }).addTo(leafletMap);
 
-        cartoDarkLayer.on('tileload', () => {
-          cartoLoads++;
-        });
-
-        cartoDarkLayer.on('tileerror', () => {
-          cartoErrors++;
-          if (!switchedToFallback && cartoLoads === 0 && cartoErrors >= 4 && leafletMap) {
-            switchedToFallback = true;
-            console.warn('[SecurityMap] CartoDB tile host unreachable; switching to OpenStreetMap dark fallback.');
-            mapEl.classList.add('osm-dark-fallback');
-            leafletMap.removeLayer(cartoDarkLayer);
-            L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-              attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
-              maxZoom: 19
-            }).addTo(leafletMap);
-          }
-        });
-
-        cartoDarkLayer.addTo(leafletMap);
         markersLayer = L.layerGroup().addTo(leafletMap);
 
         // Recalculate dimensions after dashboard reveal so tiles fill 100% of the 400px box immediately
