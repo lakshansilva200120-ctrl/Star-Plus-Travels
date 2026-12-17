@@ -444,7 +444,7 @@
         </div>
 
         <div class="sessions-table-scroll rounded-xl border border-slate-800/90 bg-[#080d19]/75">
-          <table class="w-full text-left border-collapse min-w-[720px]">
+          <table class="w-full text-left border-collapse min-w-[880px]">
             <thead>
               <tr class="border-b border-slate-800 bg-slate-900/80 text-[11px] font-bold uppercase tracking-wider text-amber-400/90">
                 <th class="py-3.5 px-4">Timestamp</th>
@@ -452,11 +452,12 @@
                 <th class="py-3.5 px-4">IP Address</th>
                 <th class="py-3.5 px-4">Approximate Location</th>
                 <th class="py-3.5 px-4">Device / Browser</th>
+                <th class="py-3.5 px-4">Device ID</th>
               </tr>
             </thead>
             <tbody id="sessionsTableBody" class="divide-y divide-slate-800/70 text-xs text-slate-200">
               <tr>
-                <td colspan="5" class="py-10 px-4 text-center text-slate-400">
+                <td colspan="6" class="py-10 px-4 text-center text-slate-400">
                   <i class="fa-solid fa-circle-notch fa-spin text-amber-400 mr-2"></i>
                   Loading authenticated login sessions...
                 </td>
@@ -527,6 +528,49 @@
 
       function hasSignedSecurityToken(token) {
         return typeof token === 'string' && token.startsWith('spsec1.') && token.split('.').length === 4;
+      }
+
+      function getOrCreatePersistentDeviceId() {
+        const DEVICE_ID_KEY = 'starplus_admin_device_id';
+        try {
+          const existing = localStorage.getItem(DEVICE_ID_KEY);
+          if (existing && /^DEV-[0-9A-F]{6}$/.test(existing)) {
+            return existing;
+          }
+          const bytes = new Uint8Array(3);
+          if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+            window.crypto.getRandomValues(bytes);
+          } else {
+            for (let i = 0; i < 3; i++) {
+              bytes[i] = Math.floor(Math.random() * 256);
+            }
+          }
+          const hex = Array.from(bytes)
+            .map((b) => b.toString(16).padStart(2, '0'))
+            .join('')
+            .toUpperCase();
+          const generated = 'DEV-' + hex;
+          localStorage.setItem(DEVICE_ID_KEY, generated);
+          return generated;
+        } catch {
+          return 'DEV-UNAVAIL';
+        }
+      }
+
+      function getScreenMetadata() {
+        if (window.screen && window.screen.width && window.screen.height) {
+          return `${window.screen.width}x${window.screen.height}`;
+        }
+        return '';
+      }
+
+      function formatDeviceIdBadgeText(session) {
+        const devId = session && session.deviceId && session.deviceId !== 'Unknown' ? String(session.deviceId) : '';
+        const scr = session && session.screen ? String(session.screen) : '';
+        if (devId && scr) return devId + ' • ' + scr;
+        if (devId) return devId;
+        if (scr) return 'Unknown • ' + scr;
+        return 'Unknown';
       }
 
       function clearSecuritySession() {
@@ -621,7 +665,9 @@
               },
               body: JSON.stringify({
                 username: username.trim(),
-                password: password.trim()
+                password: password.trim(),
+                deviceId: getOrCreatePersistentDeviceId(),
+                screen: getScreenMetadata()
               })
             });
 
@@ -893,9 +939,10 @@
           const locLabel = resolved.isFallback && rawLoc === 'Unknown'
             ? 'Dubai, UAE (Fallback Center)'
             : (resolved.isFallback ? rawLoc + ' (Approx. Fallback)' : rawLoc);
+          const devIdLabel = formatDeviceIdBadgeText(s);
 
           const popupHtml =
-            '<div style="min-width:215px;padding:2px 0;">' +
+            '<div style="min-width:225px;padding:2px 0;">' +
               '<div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">' +
                 '<span style="width:8px;height:8px;border-radius:9999px;background:#34d399;display:inline-block;"></span>' +
                 '<strong style="color:#fbbf24;font-size:13px;">' + escapeHtml(s.adminUser || 'Admin') + '</strong>' +
@@ -904,6 +951,7 @@
                 '<div><span style="color:#94a3b8;">Location:</span> <strong>' + escapeHtml(locLabel) + '</strong></div>' +
                 '<div><span style="color:#94a3b8;">IP Address:</span> <code style="color:#fcd34d;font-size:11px;">' + escapeHtml(s.ip || 'Unknown') + '</code></div>' +
                 '<div><span style="color:#94a3b8;">Device:</span> ' + escapeHtml(s.device || 'Web Browser') + '</div>' +
+                '<div><span style="color:#94a3b8;">Device ID:</span> <code style="color:#38bdf8;font-size:11px;">' + escapeHtml(devIdLabel) + '</code></div>' +
                 '<div style="margin-top:4px;padding-top:4px;border-top:1px solid rgba(148,163,184,0.18);color:#94a3b8;font-size:10.5px;">' +
                   escapeHtml(ts.full) +
                 '</div>' +
@@ -951,7 +999,7 @@
         if (!sessions.length) {
           tbody.innerHTML =
             '<tr>' +
-              '<td colspan="5" class="py-10 px-4 text-center text-slate-400">' +
+              '<td colspan="6" class="py-10 px-4 text-center text-slate-400">' +
                 '<i class="fa-solid fa-shield-halved text-amber-400/70 text-lg block mb-2"></i>' +
                 'No login sessions have been recorded yet. Sign-ins to the Operations Hub will appear here automatically.' +
               '</td>' +
@@ -960,6 +1008,7 @@
         }
 
         const currentLoggedId = sessionStorage.getItem(SECURITY_LOGGED_KEY) || '';
+        const thisBrowserDeviceId = getOrCreatePersistentDeviceId();
 
         tbody.innerHTML = sessions.map((s, index) => {
           const sid = String(s.id || ('sess_idx_' + index));
@@ -969,6 +1018,9 @@
           const isCurrent = (currentLoggedId && sid === currentLoggedId) || (!currentLoggedId && index === 0);
           const isMobileDevice = /iPhone|iPad|Android|Mobile/i.test((s.device || '') + ' ' + (s.userAgent || ''));
           const initial = (String(s.adminUser || 'A').trim().charAt(0) || 'A').toUpperCase();
+          const deviceIdDisplay = formatDeviceIdBadgeText(s);
+          const hasKnownDeviceId = s.deviceId && s.deviceId !== 'Unknown';
+          const isThisDevice = hasKnownDeviceId && s.deviceId === thisBrowserDeviceId;
 
           return (
             '<tr data-session-id="' + escapeHtml(sid) + '" title="Click to locate session on map" class="hover:bg-slate-900/75 transition-colors cursor-pointer">' +
@@ -1002,11 +1054,23 @@
                   '</span>' +
                 '</div>' +
               '</td>' +
-              '<td class="py-3.5 px-4">' +
+              '<td class="py-3.5 px-4 whitespace-nowrap">' +
                 '<div class="flex items-center gap-2 text-slate-300" title="' + escapeHtml(s.userAgent || s.device || '') + '">' +
                   '<i class="fa-solid ' + (isMobileDevice ? 'fa-mobile-screen-button' : 'fa-laptop') + ' text-slate-400 text-xs"></i>' +
                   '<span>' + escapeHtml(s.device || 'Web Browser') + '</span>' +
                 '</div>' +
+              '</td>' +
+              '<td class="py-3.5 px-4 whitespace-nowrap">' +
+                (hasKnownDeviceId
+                  ? '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-mono text-[11px] ' +
+                      (isThisDevice
+                        ? 'bg-amber-500/15 border border-amber-500/40 text-amber-200'
+                        : 'bg-slate-900 border border-slate-700/80 text-cyan-300') +
+                      '" title="' + (isThisDevice ? 'Matches this browser Device ID' : 'Persistent browser Device ID & screen resolution') + '">' +
+                      '<i class="fa-solid fa-fingerprint text-[10px] ' + (isThisDevice ? 'text-amber-400' : 'text-cyan-400/80') + '"></i>' +
+                      '<span>' + escapeHtml(deviceIdDisplay) + '</span>' +
+                    '</span>'
+                  : '<span class="text-slate-500 font-mono text-[11px]">' + escapeHtml(deviceIdDisplay) + '</span>') +
               '</td>' +
             '</tr>'
           );

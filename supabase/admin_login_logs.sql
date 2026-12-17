@@ -1,6 +1,6 @@
 -- Star Plus Travel & Tourism LLC — Optional Dedicated Admin Login Audit Table
--- Note: /api/admin-login automatically uses this table if present, and seamlessly
--- falls back to an AES-256-GCM encrypted vault row in public.site_pricing when absent.
+-- Note: /api/admin-login and /api/security-auth automatically use this table if present,
+-- and seamlessly fall back to an AES-256-GCM encrypted vault row in public.site_pricing when absent.
 
 CREATE TABLE IF NOT EXISTS public.admin_login_logs (
   id TEXT PRIMARY KEY,
@@ -12,8 +12,16 @@ CREATE TABLE IF NOT EXISTS public.admin_login_logs (
   lng DOUBLE PRECISION NULL,
   user_agent TEXT NOT NULL DEFAULT '',
   device_label TEXT NOT NULL DEFAULT 'Unknown Browser',
+  device_id TEXT NOT NULL DEFAULT 'Unknown',
+  screen TEXT NOT NULL DEFAULT '',
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE public.admin_login_logs
+  ADD COLUMN IF NOT EXISTS device_id TEXT NOT NULL DEFAULT 'Unknown';
+
+ALTER TABLE public.admin_login_logs
+  ADD COLUMN IF NOT EXISTS screen TEXT NOT NULL DEFAULT '';
 
 CREATE INDEX IF NOT EXISTS idx_admin_login_logs_created_at
   ON public.admin_login_logs (created_at DESC);

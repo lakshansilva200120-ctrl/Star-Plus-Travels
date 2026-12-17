@@ -1303,6 +1303,40 @@
         return typeof token === 'string' && token.startsWith('spadm1.') && token.split('.').length === 4;
       }
 
+      function getOrCreatePersistentDeviceId() {
+        const DEVICE_ID_KEY = 'starplus_admin_device_id';
+        try {
+          const existing = localStorage.getItem(DEVICE_ID_KEY);
+          if (existing && /^DEV-[0-9A-F]{6}$/.test(existing)) {
+            return existing;
+          }
+          const bytes = new Uint8Array(3);
+          if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+            window.crypto.getRandomValues(bytes);
+          } else {
+            for (let i = 0; i < 3; i++) {
+              bytes[i] = Math.floor(Math.random() * 256);
+            }
+          }
+          const hex = Array.from(bytes)
+            .map((b) => b.toString(16).padStart(2, '0'))
+            .join('')
+            .toUpperCase();
+          const generated = 'DEV-' + hex;
+          localStorage.setItem(DEVICE_ID_KEY, generated);
+          return generated;
+        } catch {
+          return 'DEV-UNAVAIL';
+        }
+      }
+
+      function getScreenMetadata() {
+        if (window.screen && window.screen.width && window.screen.height) {
+          return `${window.screen.width}x${window.screen.height}`;
+        }
+        return '';
+      }
+
       function clearOpsSessionState() {
         try {
           sessionStorage.removeItem(AUTH_STORAGE_KEY);
@@ -1439,7 +1473,9 @@
             },
             body: JSON.stringify({
               username: username,
-              passcode: entered
+              passcode: entered,
+              deviceId: getOrCreatePersistentDeviceId(),
+              screen: getScreenMetadata()
             })
           });
 

@@ -290,6 +290,18 @@ function getSupabaseConfig() {
   return { url, key };
 }
 
+function sanitizeDeviceId(raw) {
+  if (!raw || typeof raw !== 'string') return 'Unknown';
+  const cleaned = raw.trim().toUpperCase();
+  return /^DEV-[0-9A-Z]{4,12}$/.test(cleaned) ? cleaned : 'Unknown';
+}
+
+function sanitizeScreenResolution(raw) {
+  if (!raw || typeof raw !== 'string') return '';
+  const cleaned = raw.trim().toLowerCase();
+  return /^\d{2,5}x\d{2,5}$/.test(cleaned) ? cleaned : '';
+}
+
 function normalizeRowToSession(row) {
   if (!row || typeof row !== 'object') return null;
   return {
@@ -302,6 +314,8 @@ function normalizeRowToSession(row) {
     lng: typeof row.lng === 'number' && Number.isFinite(row.lng) ? row.lng : null,
     userAgent: String(row.userAgent || row.user_agent || ''),
     device: String(row.device || row.device_label || parseUserAgentLabel(row.userAgent || row.user_agent || '')),
+    deviceId: sanitizeDeviceId(row.deviceId || row.device_id || ''),
+    screen: sanitizeScreenResolution(row.screen || row.screen_resolution || ''),
     timestamp: String(row.timestamp || row.created_at || new Date().toISOString())
   };
 }
@@ -365,7 +379,7 @@ async function appendLoginSession(record) {
   ].slice(0, MAX_LOG_ENTRIES);
 
   try {
-    const insertRes = await fetch(`${url}/rest/v1/admin_login_logs`, {
+    let insertRes = await fetch(`${url}/rest/v1/admin_login_logs`, {
       method: 'POST',
       headers: { ...headers, 'Prefer': 'return=minimal' },
       body: JSON.stringify({
@@ -378,9 +392,30 @@ async function appendLoginSession(record) {
         lng: record.lng,
         user_agent: record.userAgent,
         device_label: record.device,
+        device_id: record.deviceId,
+        screen: record.screen,
         created_at: record.timestamp
       })
     });
+
+    if (insertRes.status === 400) {
+      insertRes = await fetch(`${url}/rest/v1/admin_login_logs`, {
+        method: 'POST',
+        headers: { ...headers, 'Prefer': 'return=minimal' },
+        body: JSON.stringify({
+          id: record.id,
+          admin_user: record.adminUser,
+          ip: record.ip,
+          city: record.city,
+          country: record.country,
+          lat: record.lat,
+          lng: record.lng,
+          user_agent: record.userAgent,
+          device_label: record.device,
+          created_at: record.timestamp
+        })
+      });
+    }
 
     if (insertRes.ok) {
       try {
@@ -524,6 +559,8 @@ export default async function handler(req, res) {
       const lng = parseCoordinate(req.headers['x-vercel-ip-longitude'], -180, 90 * 2);
       const userAgent = String(req.headers['user-agent'] || '').slice(0, 500);
       const device = parseUserAgentLabel(userAgent);
+      const deviceId = sanitizeDeviceId(body.deviceId);
+      const screen = sanitizeScreenResolution(body.screen);
       const timestamp = new Date().toISOString();
       const id = `sess_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
 
@@ -537,6 +574,8 @@ export default async function handler(req, res) {
         lng,
         userAgent,
         device,
+        deviceId,
+        screen,
         timestamp
       };
 
