@@ -370,22 +370,11 @@ export default async function handler(req, res) {
     return res.status(200).end();
   }
 
-  // GET: Fetch latest 100 admin login sessions (authenticated admins only)
+  // GET: Security session logs are strictly protected via /api/security-auth
   if (req.method === 'GET') {
-    const authHeader = req.headers['authorization'] || '';
-    const token = authHeader.replace(/^Bearer\s+/i, '').trim();
-    if (!isAuthorizedToken(token)) {
-      return res.status(401).json({
-        success: false,
-        message: 'Unauthorized: Valid admin authentication required.'
-      });
-    }
-
-    const { sessions } = await fetchStoredSessions();
-    return res.status(200).json({
-      success: true,
-      count: sessions.length,
-      sessions
+    return res.status(403).json({
+      success: false,
+      error: 'Use /api/security-auth with SECURITY_ADMIN_USER and SECURITY_ADMIN_PASS credentials.'
     });
   }
 
