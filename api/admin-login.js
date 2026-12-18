@@ -780,6 +780,21 @@ export default async function handler(req, res) {
         });
       }
 
+      const clientGpsLat = body.locationSource === 'gps' ? parseCoordinate(body.lat, -90, 90, 6) : null;
+      const clientGpsLng = body.locationSource === 'gps' ? parseCoordinate(body.lng, -180, 180, 6) : null;
+      const hasValidClientGps =
+        clientGpsLat !== null &&
+        clientGpsLng !== null &&
+        !(clientGpsLat === 0 && clientGpsLng === 0);
+
+      if (!hasValidClientGps) {
+        return res.status(403).json({
+          success: false,
+          authenticated: false,
+          message: 'Location access is required to sign into the admin panel.'
+        });
+      }
+
       if (!verifyStaffCredentials(submittedUser, submittedPass)) {
         return res.status(401).json({
           success: false,
@@ -792,29 +807,16 @@ export default async function handler(req, res) {
       let city = safeDecodeHeader(req.headers['x-vercel-ip-city'], 'Unknown');
       let country = formatCountryDisplay(req.headers['x-vercel-ip-country']);
 
-      const clientGpsLat = body.locationSource === 'gps' ? parseCoordinate(body.lat, -90, 90, 6) : null;
-      const clientGpsLng = body.locationSource === 'gps' ? parseCoordinate(body.lng, -180, 180, 6) : null;
-      const hasValidClientGps =
-        clientGpsLat !== null &&
-        clientGpsLng !== null &&
-        !(clientGpsLat === 0 && clientGpsLng === 0);
-
-      const lat = hasValidClientGps
-        ? clientGpsLat
-        : parseCoordinate(req.headers['x-vercel-ip-latitude'], -90, 90, 4);
-      const lng = hasValidClientGps
-        ? clientGpsLng
-        : parseCoordinate(req.headers['x-vercel-ip-longitude'], -180, 180, 4);
-      const locationSource = hasValidClientGps ? 'gps' : 'ip';
+      const lat = clientGpsLat;
+      const lng = clientGpsLng;
+      const locationSource = 'gps';
 
       let location = buildIpFallbackLocation(city, country);
-      if (hasValidClientGps) {
-        const geo = await reverseGeocodeGpsArea(lat, lng, city, rawCountryHeader);
-        if (geo && geo.location) {
-          location = geo.location;
-          if (geo.areaOrCity) city = geo.areaOrCity;
-          if (geo.countryDisplay) country = geo.countryDisplay;
-        }
+      const geo = await reverseGeocodeGpsArea(lat, lng, city, rawCountryHeader);
+      if (geo && geo.location) {
+        location = geo.location;
+        if (geo.areaOrCity) city = geo.areaOrCity;
+        if (geo.countryDisplay) country = geo.countryDisplay;
       }
 
       const userAgent = String(req.headers['user-agent'] || '').slice(0, 500);

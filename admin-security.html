@@ -231,6 +231,24 @@
       background: rgba(212, 175, 55, 0.45);
       border-radius: 9999px;
     }
+    .sp-popup-sessions-scroll {
+      max-height: 225px;
+      overflow-y: auto;
+      padding-right: 4px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(212, 175, 55, 0.45) rgba(11, 17, 32, 0.5);
+    }
+    .sp-popup-sessions-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+    .sp-popup-sessions-scroll::-webkit-scrollbar-track {
+      background: rgba(11, 17, 32, 0.45);
+      border-radius: 9999px;
+    }
+    .sp-popup-sessions-scroll::-webkit-scrollbar-thumb {
+      background: rgba(212, 175, 55, 0.5);
+      border-radius: 9999px;
+    }
   </style>
 </head>
 <body class="security-hub-body min-h-screen flex flex-col font-sans antialiased selection:bg-amber-500 selection:text-slate-950">
@@ -668,44 +686,58 @@
         return '';
       }
 
-      // Optional Browser Geolocation capture with strict 4-second hard timeout so login never hangs
-      function captureOptionalBrowserGps(timeoutMs = 4000) {
+      // Browser Geolocation capture with prompt allowance + Wi-Fi fallback (returns null immediately if blocked)
+      function captureOptionalBrowserGps(timeoutMs = 15000) {
         return new Promise((resolve) => {
           if (typeof navigator === 'undefined' || !navigator.geolocation || typeof navigator.geolocation.getCurrentPosition !== 'function') {
             resolve(null);
             return;
           }
           let settled = false;
-          const timer = setTimeout(() => {
-            if (!settled) {
-              settled = true;
-              resolve(null);
+          const finish = (val) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(safetyTimer);
+            resolve(val);
+          };
+          const safetyTimer = setTimeout(() => {
+            finish(null);
+          }, timeoutMs + 5000);
+
+          const extractCoords = (pos) => {
+            const lat = pos && pos.coords ? pos.coords.latitude : NaN;
+            const lng = pos && pos.coords ? pos.coords.longitude : NaN;
+            if (Number.isFinite(lat) && Number.isFinite(lng) && !(lat === 0 && lng === 0)) {
+              return {
+                lat: Number(lat.toFixed(6)),
+                lng: Number(lng.toFixed(6)),
+                locationSource: 'gps'
+              };
             }
-          }, timeoutMs);
+            return null;
+          };
 
           try {
             navigator.geolocation.getCurrentPosition(
-              (pos) => {
-                if (settled) return;
-                settled = true;
-                clearTimeout(timer);
-                const lat = pos && pos.coords ? pos.coords.latitude : NaN;
-                const lng = pos && pos.coords ? pos.coords.longitude : NaN;
-                if (Number.isFinite(lat) && Number.isFinite(lng) && !(lat === 0 && lng === 0)) {
-                  resolve({
-                    lat: Number(lat.toFixed(6)),
-                    lng: Number(lng.toFixed(6)),
-                    locationSource: 'gps'
-                  });
-                } else {
-                  resolve(null);
+              (pos) => finish(extractCoords(pos)),
+              (err) => {
+                if (err && err.code === 1) {
+                  finish(null);
+                  return;
                 }
-              },
-              () => {
-                if (settled) return;
-                settled = true;
-                clearTimeout(timer);
-                resolve(null);
+                try {
+                  navigator.geolocation.getCurrentPosition(
+                    (fallbackPos) => finish(extractCoords(fallbackPos)),
+                    () => finish(null),
+                    {
+                      enableHighAccuracy: false,
+                      timeout: 8000,
+                      maximumAge: 180000
+                    }
+                  );
+                } catch {
+                  finish(null);
+                }
               },
               {
                 enableHighAccuracy: true,
@@ -714,11 +746,7 @@
               }
             );
           } catch {
-            if (!settled) {
-              settled = true;
-              clearTimeout(timer);
-              resolve(null);
-            }
+            finish(null);
           }
         });
       }
@@ -888,7 +916,9 @@
           if (loginSubmitBtnText) loginSubmitBtnText.textContent = 'Verifying Credentials...';
 
           try {
-            const gpsLocation = await captureOptionalBrowserGps(4000);
+            if (loginSubmitBtnText) loginSubmitBtnText.textContent = 'Checking Location...';
+            const gpsLocation = await captureOptionalBrowserGps(15000);
+            if (loginSubmitBtnText) loginSubmitBtnText.textContent = 'Verifying Credentials...';
             const authPayload = {
               username: username.trim(),
               password: password.trim(),
@@ -1158,8 +1188,26 @@
         const viewerDeviceId = getOrCreatePersistentDeviceId();
         const viewerAdminUser = sessionStorage.getItem(SECURITY_USER_KEY) || '';
 
-        function makeSinglePinIcon(pinVariant) {
+        function makeSinglePinIcon(pinVariant, pillLabelHtml) {
           const pulseHtml = pinVariant === 'active' ? '<span class="sp-map-pin-pulse"></span>' : '';
+          if (pillLabelHtml) {
+            const borderColor = pinVariant === 'active'
+              ? 'rgba(34,197,94,0.7)'
+              : (pinVariant === 'own' ? 'rgba(250,204,21,0.65)' : 'rgba(239,68,68,0.65)');
+            return L.divIcon({
+              className: 'sp-custom-labeled-marker',
+              html:
+                '<div class="sp-grouped-ip-pin">' +
+                  '<div class="sp-map-pin-wrap sp-pin-' + pinVariant + '">' + pulseHtml + '<span class="sp-map-pin-core"></span></div>' +
+                  '<span class="sp-grouped-ip-pill" style="border-color:' + borderColor + ';">' +
+                    pillLabelHtml +
+                  '</span>' +
+                '</div>',
+              iconSize: null,
+              iconAnchor: [0, 0],
+              popupAnchor: [14, -12]
+            });
+          }
           return L.divIcon({
             className: 'sp-custom-marker-' + pinVariant,
             html: '<div class="sp-map-pin-wrap sp-pin-' + pinVariant + '">' + pulseHtml + '<span class="sp-map-pin-core"></span></div>',
@@ -1169,18 +1217,20 @@
           });
         }
 
-        function makeGroupedIpPinIcon(pinVariant, count) {
+        function makeGroupedPinIcon(pinVariant, totalCount, activeInGroup, isGpsGroup) {
           const pulseHtml = pinVariant === 'active' ? '<span class="sp-map-pin-pulse"></span>' : '';
           const borderColor = pinVariant === 'active'
-            ? 'rgba(34,197,94,0.65)'
+            ? 'rgba(34,197,94,0.7)'
             : (pinVariant === 'own' ? 'rgba(250,204,21,0.6)' : 'rgba(239,68,68,0.6)');
+          const sourceTag = isGpsGroup ? 'Exact GPS' : 'Approx. IP';
+          const loginNoun = totalCount === 1 ? 'login' : 'logins';
           return L.divIcon({
             className: 'sp-custom-grouped-ip-marker',
             html:
               '<div class="sp-grouped-ip-pin">' +
                 '<div class="sp-map-pin-wrap sp-pin-' + pinVariant + '">' + pulseHtml + '<span class="sp-map-pin-core"></span></div>' +
                 '<span class="sp-grouped-ip-pill" style="border-color:' + borderColor + ';">' +
-                  count + ' logins &bull; Approx. IP' +
+                  totalCount + ' ' + loginNoun + ' &bull; ' + activeInGroup + ' active &bull; ' + sourceTag +
                 '</span>' +
               '</div>',
             iconSize: null,
@@ -1191,7 +1241,7 @@
 
         function buildSinglePopupHtml(item) {
           const s = item.session;
-          const accuracyText = item.isGps ? 'Exact GPS' : 'Approx. IP';
+          const accuracyText = item.isGps ? 'Exact GPS' : 'No GPS (Approx. IP)';
           const accuracyColor = item.isGps ? '#34d399' : '#fbbf24';
 
           const statusBadgeHtml = item.isActiveNow
@@ -1203,7 +1253,7 @@
             : '<span style="padding:2px 8px;border-radius:9999px;font-size:10px;font-weight:700;background:rgba(239,68,68,0.16);color:#fca5a5;border:1px solid rgba(239,68,68,0.42);">Other Device</span>';
 
           return (
-            '<div style="min-width:252px;padding:3px 0;">' +
+            '<div style="min-width:256px;padding:3px 0;">' +
               '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:7px;flex-wrap:wrap;">' +
                 '<strong style="color:#f8fafc;font-size:13px;">' + escapeHtml(s.adminUser || 'Admin') + '</strong>' +
                 '<div style="display:inline-flex;align-items:center;gap:4px;">' +
@@ -1215,11 +1265,12 @@
                 '<div><span style="color:#94a3b8;">City / Area:</span> <strong>' + escapeHtml(item.locLabel) + '</strong></div>' +
                 '<div><span style="color:#94a3b8;">Accuracy:</span> <strong style="color:' + accuracyColor + ';">' + escapeHtml(accuracyText) + '</strong></div>' +
                 '<div><span style="color:#94a3b8;">IP Address:</span> <code style="color:#38bdf8;font-size:11px;">' + escapeHtml(s.ip || 'Unknown') + '</code></div>' +
-                '<div><span style="color:#94a3b8;">Login Count:</span> <strong>1 login</strong></div>' +
+                '<div><span style="color:#94a3b8;">Login Count:</span> <strong>1 login (' + (item.isActiveNow ? '1 active' : '0 active') + ')</strong></div>' +
                 '<div><span style="color:#94a3b8;">Status:</span> <strong>' + (item.isActiveNow ? 'Active' : 'Ended') + '</strong> &bull; <span style="color:#94a3b8;">Label:</span> <strong>' + (item.isOwnDevice ? 'This Device' : 'Other Device') + '</strong></div>' +
                 '<div><span style="color:#94a3b8;">Device ID:</span> <code style="color:#fde047;font-size:11px;">' + escapeHtml(item.devIdLabel) + '</code></div>' +
                 '<div><span style="color:#94a3b8;">Device/Browser:</span> ' + escapeHtml(s.device || 'Web Browser') + '</div>' +
                 '<div style="margin-top:5px;padding-top:5px;border-top:1px solid rgba(148,163,184,0.18);color:#94a3b8;font-size:10.5px;">' +
+                  'Signed In: <strong style="color:#cbd5e1;">' + escapeHtml(item.loginTsFormatted.full) + '</strong><br>' +
                   'Last Seen: <strong style="color:#cbd5e1;">' + escapeHtml(item.lastSeenFormatted.full) + '</strong> (' + escapeHtml(item.lastSeenFormatted.relative) + ')' +
                 '</div>' +
               '</div>' +
@@ -1227,10 +1278,16 @@
           );
         }
 
-        function buildGroupedIpPopupHtml(groupItems) {
+        function buildGroupedPopupHtml(groupItems, isGpsGroup) {
           const first = groupItems[0];
-          const preview = groupItems.slice(0, 5);
-          const remaining = groupItems.length - preview.length;
+          const totalInGroup = groupItems.length;
+          const activeInGroup = groupItems.filter((g) => g.isActiveNow).length;
+          const ownInGroup = groupItems.filter((g) => g.isOwnDevice).length;
+          const otherInGroup = totalInGroup - ownInGroup;
+          const sourceShort = isGpsGroup ? 'Exact GPS' : 'Approx. IP';
+          const accuracyFull = isGpsGroup ? 'Exact GPS' : 'No GPS (Approx. IP)';
+          const accuracyCol = isGpsGroup ? '#34d399' : '#fbbf24';
+
           const distinctIps = Array.from(
             new Set(groupItems.map((g) => (g.session && g.session.ip ? String(g.session.ip) : 'Unknown')))
           );
@@ -1238,44 +1295,69 @@
             ? (distinctIps[0] || 'Unknown')
             : distinctIps[0] + ' (+' + (distinctIps.length - 1) + ' more)';
 
-          const rowsHtml = preview.map((item) => {
+          // Sort active sessions to the top, then newest timestamp first, and list ALL sessions
+          const orderedItems = groupItems.slice().sort((a, b) => {
+            if (a.isActiveNow !== b.isActiveNow) return a.isActiveNow ? -1 : 1;
+            const ta = Date.parse((a.session && (a.session.lastSeen || a.session.timestamp)) || '') || 0;
+            const tb = Date.parse((b.session && (b.session.lastSeen || b.session.timestamp)) || '') || 0;
+            return tb - ta;
+          });
+
+          const rowsHtml = orderedItems.map((item) => {
             const s = item.session;
             const statusText = item.isActiveNow ? 'Active' : 'Ended';
+            const statusBg = item.isActiveNow ? 'rgba(34,197,94,0.16)' : 'rgba(148,163,184,0.12)';
             const statusCol = item.isActiveNow ? '#4ade80' : '#94a3b8';
+            const statusBorder = item.isActiveNow ? 'rgba(34,197,94,0.4)' : 'rgba(148,163,184,0.28)';
             const ownerText = item.isOwnDevice ? 'This Device' : 'Other Device';
+            const ownerBg = item.isOwnDevice ? 'rgba(250,204,21,0.14)' : 'rgba(239,68,68,0.14)';
             const ownerCol = item.isOwnDevice ? '#fde047' : '#fca5a5';
+            const ownerBorder = item.isOwnDevice ? 'rgba(250,204,21,0.38)' : 'rgba(239,68,68,0.38)';
             return (
-              '<div style="padding:5px 0;border-top:1px solid rgba(148,163,184,0.14);font-size:11px;line-height:1.45;">' +
-                '<div style="display:flex;justify-content:space-between;gap:6px;">' +
+              '<div style="padding:6px 0;border-top:1px solid rgba(148,163,184,0.14);font-size:11px;line-height:1.48;">' +
+                '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:2px;">' +
                   '<strong style="color:#f8fafc;">' + escapeHtml(s.adminUser || 'Admin') + '</strong>' +
-                  '<span><strong style="color:' + statusCol + ';">' + statusText + '</strong> &bull; <span style="color:' + ownerCol + ';">' + ownerText + '</span></span>' +
+                  '<span style="display:inline-flex;align-items:center;gap:4px;">' +
+                    '<span style="padding:1px 6px;border-radius:9999px;font-size:9.5px;font-weight:700;background:' + statusBg + ';color:' + statusCol + ';border:1px solid ' + statusBorder + ';">' + statusText + '</span>' +
+                    '<span style="padding:1px 6px;border-radius:9999px;font-size:9.5px;font-weight:700;background:' + ownerBg + ';color:' + ownerCol + ';border:1px solid ' + ownerBorder + ';">' + ownerText + '</span>' +
+                  '</span>' +
                 '</div>' +
-                '<div style="color:#cbd5e1;">ID: <code style="color:#fde047;">' + escapeHtml(item.devIdLabel) + '</code> &bull; IP: <code style="color:#38bdf8;">' + escapeHtml(s.ip || 'Unknown') + '</code></div>' +
-                '<div style="color:#94a3b8;font-size:10.5px;">' + escapeHtml(s.device || 'Web Browser') + ' &bull; Last Seen: ' + escapeHtml(item.lastSeenFormatted.relative) + '</div>' +
+                '<div style="color:#cbd5e1;">Device ID: <code style="color:#fde047;">' + escapeHtml(item.devIdLabel) + '</code> &bull; IP: <code style="color:#38bdf8;">' + escapeHtml(s.ip || 'Unknown') + '</code></div>' +
+                '<div style="color:#94a3b8;font-size:10.5px;">' +
+                  'Time: <strong style="color:#cbd5e1;">' + escapeHtml(item.loginTsFormatted.full) + '</strong> &bull; Last seen ' + escapeHtml(item.lastSeenFormatted.relative) +
+                '</div>' +
+                '<div style="color:#64748b;font-size:10px;">' + escapeHtml(s.device || 'Web Browser') + '</div>' +
               '</div>'
             );
           }).join('');
 
           return (
-            '<div style="min-width:268px;max-width:315px;padding:3px 0;">' +
-              '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">' +
-                '<strong style="color:#fbbf24;font-size:13px;">' + groupItems.length + ' logins &bull; Approx. IP</strong>' +
+            '<div style="min-width:285px;max-width:340px;padding:3px 0;">' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">' +
+                '<strong style="color:' + accuracyCol + ';font-size:13px;">' +
+                  totalInGroup + (totalInGroup === 1 ? ' login' : ' logins') + ' &bull; ' + activeInGroup + ' active &bull; ' + sourceShort +
+                '</strong>' +
+              '</div>' +
+              '<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:7px;">' +
+                '<span style="padding:2px 7px;border-radius:9999px;font-size:10px;font-weight:700;background:rgba(34,197,94,0.15);color:#4ade80;border:1px solid rgba(34,197,94,0.38);">' + activeInGroup + ' Active</span>' +
+                '<span style="padding:2px 7px;border-radius:9999px;font-size:10px;font-weight:700;background:rgba(250,204,21,0.14);color:#fde047;border:1px solid rgba(250,204,21,0.38);">' + ownInGroup + ' Own Device</span>' +
+                '<span style="padding:2px 7px;border-radius:9999px;font-size:10px;font-weight:700;background:rgba(239,68,68,0.14);color:#fca5a5;border:1px solid rgba(239,68,68,0.38);">' + otherInGroup + ' Other</span>' +
               '</div>' +
               '<div style="font-size:11.5px;color:#e2e8f0;margin-bottom:6px;line-height:1.55;">' +
                 '<div><span style="color:#94a3b8;">City / Area:</span> <strong>' + escapeHtml(first.locLabel) + '</strong></div>' +
-                '<div><span style="color:#94a3b8;">Accuracy:</span> <strong style="color:#fbbf24;">Approx. IP</strong></div>' +
+                '<div><span style="color:#94a3b8;">Accuracy:</span> <strong style="color:' + accuracyCol + ';">' + escapeHtml(accuracyFull) + '</strong></div>' +
                 '<div><span style="color:#94a3b8;">IP Address:</span> <code style="color:#38bdf8;font-size:11px;">' + escapeHtml(ipSummary) + '</code></div>' +
-                '<div><span style="color:#94a3b8;">Login Count:</span> <strong>' + groupItems.length + (groupItems.length === 1 ? ' login' : ' logins') + '</strong></div>' +
+                '<div><span style="color:#94a3b8;">Login Count:</span> <strong>' + totalInGroup + (totalInGroup === 1 ? ' login' : ' logins') + ' (' + activeInGroup + ' active, ' + (totalInGroup - activeInGroup) + ' ended)</strong></div>' +
               '</div>' +
-              rowsHtml +
-              (remaining > 0
-                ? '<div style="padding-top:4px;border-top:1px solid rgba(148,163,184,0.14);color:#94a3b8;font-size:10.5px;">+ ' + remaining + ' earlier IP login' + (remaining === 1 ? '' : 's') + ' at this city/ISP centroid</div>'
-                : '') +
+              '<div class="sp-popup-sessions-scroll">' +
+                rowsHtml +
+              '</div>' +
             '</div>'
           );
         }
 
         const gpsItems = [];
+        const gpsGroupsByCoord = {};
         const ipGroupsByCoord = {};
 
         (Array.isArray(sessions) ? sessions : []).forEach((s, index) => {
@@ -1293,6 +1375,7 @@
 
           const baseLat = resolved.coords[0];
           const baseLng = resolved.coords[1];
+          const loginTsFormatted = formatTimestamp(s.timestamp || s.lastSeen);
           const lastSeenFormatted = formatTimestamp(s.lastSeen || s.timestamp);
           const rawLoc = formatLocationText(s);
           const locLabel = resolved.isFallback && rawLoc === 'Unknown'
@@ -1310,14 +1393,19 @@
             isOwnDevice,
             locLabel,
             devIdLabel,
+            loginTsFormatted,
             lastSeenFormatted
           };
 
+          const coordKey = baseLat.toFixed(4) + ',' + baseLng.toFixed(4);
           if (isGps) {
             gpsItems.push(item);
+            if (!gpsGroupsByCoord[coordKey]) {
+              gpsGroupsByCoord[coordKey] = [];
+            }
+            gpsGroupsByCoord[coordKey].push(item);
           } else {
             // Group IP-based logins sharing identical coordinates (zero fake pin jitter)
-            const coordKey = baseLat.toFixed(4) + ',' + baseLng.toFixed(4);
             if (!ipGroupsByCoord[coordKey]) {
               ipGroupsByCoord[coordKey] = [];
             }
@@ -1325,38 +1413,65 @@
           }
         });
 
-        // 1. Plot exact Browser GPS pins (zero random jitter)
-        gpsItems.forEach((item) => {
-          const variant = item.isActiveNow ? 'active' : (item.isOwnDevice ? 'own' : 'other');
-          const zOffset = item.isActiveNow ? 1000 : (item.isOwnDevice ? 500 : 200);
-          const marker = L.marker([item.lat, item.lng], {
-            icon: makeSinglePinIcon(variant),
+        // 1. Plot exact Browser GPS pins at their true neighborhood coordinates labeled "Exact GPS"
+        Object.keys(gpsGroupsByCoord).forEach((coordKey) => {
+          const group = gpsGroupsByCoord[coordKey];
+          if (!group || !group.length) return;
+
+          const lat = group[0].lat;
+          const lng = group[0].lng;
+          const activeInGroup = group.filter((g) => g.isActiveNow).length;
+          const anyActive = activeInGroup > 0;
+          const allOwn = group.every((g) => g.isOwnDevice);
+          const variant = anyActive ? 'active' : (allOwn ? 'own' : 'other');
+          const zOffset = anyActive ? 1050 : (allOwn ? 550 : 250);
+
+          let icon;
+          let popupHtml;
+          if (group.length > 1) {
+            icon = makeGroupedPinIcon(variant, group.length, activeInGroup, true);
+            popupHtml = buildGroupedPopupHtml(group, true);
+          } else {
+            const firstArea = String(group[0].locLabel || '').split(',')[0].trim();
+            const pillHtml = firstArea && firstArea !== 'Unknown'
+              ? escapeHtml(firstArea) + ' &bull; Exact GPS'
+              : 'Exact GPS';
+            icon = makeSinglePinIcon(variant, pillHtml);
+            popupHtml = buildSinglePopupHtml(group[0]);
+          }
+
+          const marker = L.marker([lat, lng], {
+            icon: icon,
             zIndexOffset: zOffset
-          }).bindPopup(buildSinglePopupHtml(item));
+          }).bindPopup(popupHtml);
 
           markersLayer.addLayer(marker);
-          markerBySessionId[item.sid] = { marker, lat: item.lat, lng: item.lng, isGps: true };
-          boundsCoords.push([item.lat, item.lng]);
+          boundsCoords.push([lat, lng]);
+
+          group.forEach((item) => {
+            markerBySessionId[item.sid] = { marker, lat, lng, isGps: true };
+          });
         });
 
-        // 2. Plot IP-based pins (grouped cleanly into a single pin when coordinates match, zero scatter)
+        // 2. Plot IP-based pins (grouped cleanly with "N logins • M active • Approx. IP" breakdown)
         Object.keys(ipGroupsByCoord).forEach((coordKey) => {
           const group = ipGroupsByCoord[coordKey];
           if (!group || !group.length) return;
 
           const lat = group[0].lat;
           const lng = group[0].lng;
-          const anyActive = group.some((g) => g.isActiveNow);
+          const activeInGroup = group.filter((g) => g.isActiveNow).length;
+          const anyActive = activeInGroup > 0;
           const allOwn = group.every((g) => g.isOwnDevice);
           const variant = anyActive ? 'active' : (allOwn ? 'own' : 'other');
           const zOffset = anyActive ? 1000 : (allOwn ? 500 : 200);
 
           const icon = group.length > 1
-            ? makeGroupedIpPinIcon(variant, group.length)
-            : makeSinglePinIcon(variant);
+            ? makeGroupedPinIcon(variant, group.length, activeInGroup, false)
+            : makeSinglePinIcon(variant, 'No GPS &bull; Approx. IP');
 
           const popupHtml = group.length > 1
-            ? buildGroupedIpPopupHtml(group)
+            ? buildGroupedPopupHtml(group, false)
             : buildSinglePopupHtml(group[0]);
 
           const marker = L.marker([lat, lng], {
@@ -1507,7 +1622,7 @@
                   '</span>' +
                   (s.locationSource === 'gps'
                     ? '<span class="px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30" title="Exact GPS (Browser Geolocation)">Exact GPS</span>'
-                    : '<span class="px-1.5 py-0.5 rounded text-[9.5px] font-semibold bg-slate-800 text-slate-400 border border-slate-700" title="Approximate (City/ISP IP)">Approx. IP</span>') +
+                    : '<span class="px-1.5 py-0.5 rounded text-[9.5px] font-semibold bg-slate-800 text-slate-400 border border-slate-700" title="No GPS (Approximate City/ISP IP)">No GPS (Approx. IP)</span>') +
                 '</div>' +
               '</td>' +
               '<td class="py-3.5 px-4 whitespace-nowrap">' +

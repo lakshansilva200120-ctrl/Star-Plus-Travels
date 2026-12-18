@@ -405,7 +405,7 @@
         </button>
 
         <p class="text-[11px] text-slate-400/90 text-center leading-relaxed px-1">
-          Login IP, approximate location, and device details are recorded for account security.
+          Browser location access is required to sign in. Login IP, verified area, and device details are recorded for account security.
         </p>
 
         <div class="text-center pt-1">
@@ -1337,57 +1337,83 @@
         return '';
       }
 
-      // Optional Browser Geolocation capture with strict 4-second hard timeout so login never hangs
-      function captureOptionalBrowserGps(timeoutMs = 4000) {
+      // Required Browser Geolocation capture before submitting login (Strict Mode: blocks login if denied/unavailable)
+      function requestRequiredBrowserGps(promptTimeoutMs = 20000) {
         return new Promise((resolve) => {
           if (typeof navigator === 'undefined' || !navigator.geolocation || typeof navigator.geolocation.getCurrentPosition !== 'function') {
-            resolve(null);
+            resolve({ ok: false, reason: 'unsupported' });
             return;
           }
+
           let settled = false;
-          const timer = setTimeout(() => {
-            if (!settled) {
-              settled = true;
-              resolve(null);
+          const finish = (result) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(safetyTimer);
+            resolve(result);
+          };
+
+          const safetyTimer = setTimeout(() => {
+            finish({ ok: false, reason: 'timeout' });
+          }, promptTimeoutMs + 6000);
+
+          const extractValidCoords = (pos) => {
+            const lat = pos && pos.coords ? pos.coords.latitude : NaN;
+            const lng = pos && pos.coords ? pos.coords.longitude : NaN;
+            if (Number.isFinite(lat) && Number.isFinite(lng) && !(lat === 0 && lng === 0)) {
+              return {
+                ok: true,
+                lat: Number(lat.toFixed(6)),
+                lng: Number(lng.toFixed(6)),
+                locationSource: 'gps'
+              };
             }
-          }, timeoutMs);
+            return null;
+          };
 
           try {
             navigator.geolocation.getCurrentPosition(
               (pos) => {
-                if (settled) return;
-                settled = true;
-                clearTimeout(timer);
-                const lat = pos && pos.coords ? pos.coords.latitude : NaN;
-                const lng = pos && pos.coords ? pos.coords.longitude : NaN;
-                if (Number.isFinite(lat) && Number.isFinite(lng) && !(lat === 0 && lng === 0)) {
-                  resolve({
-                    lat: Number(lat.toFixed(6)),
-                    lng: Number(lng.toFixed(6)),
-                    locationSource: 'gps'
-                  });
-                } else {
-                  resolve(null);
-                }
+                const coords = extractValidCoords(pos);
+                finish(coords || { ok: false, reason: 'invalid' });
               },
-              () => {
-                if (settled) return;
-                settled = true;
-                clearTimeout(timer);
-                resolve(null);
+              (err) => {
+                // Code 1 = PERMISSION_DENIED (user clicked Block or site location is blocked)
+                if (err && err.code === 1) {
+                  finish({ ok: false, reason: 'denied' });
+                  return;
+                }
+                // User allowed permission, but high-accuracy GPS timed out or desktop lacks GPS hardware -> retry via Wi-Fi/network geolocation
+                try {
+                  navigator.geolocation.getCurrentPosition(
+                    (fallbackPos) => {
+                      const coords = extractValidCoords(fallbackPos);
+                      finish(coords || { ok: false, reason: 'unavailable' });
+                    },
+                    (fallbackErr) => {
+                      finish({
+                        ok: false,
+                        reason: fallbackErr && fallbackErr.code === 1 ? 'denied' : 'unavailable'
+                      });
+                    },
+                    {
+                      enableHighAccuracy: false,
+                      timeout: 10000,
+                      maximumAge: 180000
+                    }
+                  );
+                } catch {
+                  finish({ ok: false, reason: 'unavailable' });
+                }
               },
               {
                 enableHighAccuracy: true,
-                timeout: timeoutMs,
+                timeout: promptTimeoutMs,
                 maximumAge: 60000
               }
             );
           } catch {
-            if (!settled) {
-              settled = true;
-              clearTimeout(timer);
-              resolve(null);
-            }
+            finish({ ok: false, reason: 'error' });
           }
         });
       }
@@ -1559,18 +1585,25 @@
         }
 
         if (loginSubmitBtn) loginSubmitBtn.disabled = true;
-        if (loginSubmitBtnText) loginSubmitBtnText.textContent = 'Authenticating...';
+        if (loginSubmitBtnText) loginSubmitBtnText.textContent = 'Requesting Location...';
 
         try {
-          const gpsLocation = await captureOptionalBrowserGps(4000);
+          const gpsResult = await requestRequiredBrowserGps(20000);
+          if (!gpsResult || !gpsResult.ok) {
+            showLoginError('Location access is required to sign into the admin panel.');
+            return;
+          }
+
+          if (loginSubmitBtnText) loginSubmitBtnText.textContent = 'Authenticating...';
+
           const loginPayload = {
             username: username,
             passcode: entered,
             deviceId: getOrCreatePersistentDeviceId(),
             screen: getScreenMetadata(),
-            ...(gpsLocation
-              ? { lat: gpsLocation.lat, lng: gpsLocation.lng, locationSource: 'gps' }
-              : { locationSource: 'ip' })
+            lat: gpsResult.lat,
+            lng: gpsResult.lng,
+            locationSource: 'gps'
           };
 
           const res = await fetch('/api/admin-login', {
