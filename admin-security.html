@@ -1001,22 +1001,17 @@
 
         leafletMap = L.map(mapEl, {
           center: FALLBACK_DUBAI_COORDS,
-          zoom: 10,
+          zoom: 11,
           minZoom: 2,
-          maxZoom: 16,
+          maxZoom: 19,
           zoomControl: true,
           scrollWheelZoom: true
         });
 
-        // Free, no-API-key Esri World Dark Gray Canvas + English Reference Labels
-        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+        // Free, no-API-key Esri World Street Map (clear English roads, landmarks & neighborhoods)
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
           attribution: 'Tiles &copy; Esri',
-          maxZoom: 16
-        }).addTo(leafletMap);
-
-        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
-          attribution: 'Labels &copy; Esri',
-          maxZoom: 16
+          maxZoom: 19
         }).addTo(leafletMap);
 
         markersLayer = L.layerGroup().addTo(leafletMap);
