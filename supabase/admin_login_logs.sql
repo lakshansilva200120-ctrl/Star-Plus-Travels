@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS public.admin_login_logs (
   ip TEXT NOT NULL DEFAULT 'Unknown',
   city TEXT NOT NULL DEFAULT 'Unknown',
   country TEXT NOT NULL DEFAULT 'Unknown',
+  location TEXT NOT NULL DEFAULT 'Unknown',
   lat DOUBLE PRECISION NULL,
   lng DOUBLE PRECISION NULL,
   location_source TEXT NOT NULL DEFAULT 'ip',
@@ -19,6 +20,9 @@ CREATE TABLE IF NOT EXISTS public.admin_login_logs (
   last_seen TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE public.admin_login_logs
+  ADD COLUMN IF NOT EXISTS location TEXT NOT NULL DEFAULT 'Unknown';
 
 ALTER TABLE public.admin_login_logs
   ADD COLUMN IF NOT EXISTS location_source TEXT NOT NULL DEFAULT 'ip';

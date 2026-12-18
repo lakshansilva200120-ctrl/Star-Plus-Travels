@@ -240,6 +240,89 @@ function formatCountryDisplay(codeRaw) {
   return upper;
 }
 
+function buildIpFallbackLocation(city, country) {
+  const c = city && city !== 'Unknown' ? city : '';
+  const co = country && country !== 'Unknown' ? country : '';
+  if (c && co) return `${c}, ${co}`;
+  if (c) return c;
+  if (co) return co;
+  return 'Unknown';
+}
+
+async function reverseGeocodeGpsArea(lat, lng, fallbackCity, fallbackCountryCode) {
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timeoutId = controller ? setTimeout(() => controller.abort(), 3500) : null;
+
+  try {
+    const endpoint = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&zoom=14&accept-language=en`;
+    const res = await fetch(endpoint, {
+      headers: {
+        'User-Agent': 'StarPlusTravelAdmin/1.0',
+        'Accept': 'application/json',
+        'Accept-Language': 'en'
+      },
+      ...(controller ? { signal: controller.signal } : {})
+    });
+
+    if (!res.ok) return null;
+    const data = await res.json();
+    const addr = (data && typeof data.address === 'object' && data.address) ? data.address : {};
+
+    const area = String(
+      addr.suburb ||
+      addr.neighbourhood ||
+      addr.quarter ||
+      addr.city_district ||
+      addr.residential ||
+      addr.borough ||
+      addr.commercial ||
+      ''
+    ).trim();
+
+    const city = String(
+      addr.city ||
+      addr.town ||
+      addr.municipality ||
+      addr.state_district ||
+      addr.state ||
+      (fallbackCity && fallbackCity !== 'Unknown' ? fallbackCity : '') ||
+      ''
+    ).trim();
+
+    const countryIso = String(
+      addr.country_code ||
+      (fallbackCountryCode && fallbackCountryCode.length === 2 ? fallbackCountryCode : '') ||
+      ''
+    ).trim().toUpperCase();
+
+    const parts = [];
+    if (area) parts.push(area);
+    if (city && (!area || area.toLowerCase() !== city.toLowerCase())) {
+      parts.push(city);
+    }
+    if (countryIso) {
+      parts.push(countryIso);
+    } else if (addr.country) {
+      parts.push(String(addr.country).trim());
+    }
+
+    if (parts.length > 0) {
+      return {
+        location: parts.join(', '),
+        areaOrCity: area && city && area.toLowerCase() !== city.toLowerCase()
+          ? `${area}, ${city}`
+          : (area || city || fallbackCity || 'Unknown'),
+        countryDisplay: countryIso ? formatCountryDisplay(countryIso) : ''
+      };
+    }
+  } catch (err) {
+    console.warn('[api/admin-login] Nominatim reverse geocode fallback:', err.message);
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
+  }
+  return null;
+}
+
 export function parseUserAgentLabel(uaString) {
   const ua = String(uaString || '').trim();
   if (!ua) return 'Unknown Browser / Device';
@@ -317,12 +400,16 @@ function sanitizeScreenResolution(raw) {
 function normalizeRowToSession(row) {
   if (!row || typeof row !== 'object') return null;
   const createdTs = String(row.timestamp || row.created_at || new Date().toISOString());
+  const city = String(row.city || 'Unknown');
+  const country = String(row.country || 'Unknown');
+  const location = String(row.location || '').trim() || buildIpFallbackLocation(city, country);
   return {
     id: String(row.id || `sess_${Date.now()}`),
     adminUser: String(row.adminUser || row.admin_user || row.username || 'Operations Specialist'),
     ip: String(row.ip || 'Unknown'),
-    city: String(row.city || 'Unknown'),
-    country: String(row.country || 'Unknown'),
+    city,
+    country,
+    location,
     lat: typeof row.lat === 'number' && Number.isFinite(row.lat) ? row.lat : null,
     lng: typeof row.lng === 'number' && Number.isFinite(row.lng) ? row.lng : null,
     userAgent: String(row.userAgent || row.user_agent || ''),
@@ -404,6 +491,7 @@ async function appendLoginSession(record) {
         ip: record.ip,
         city: record.city,
         country: record.country,
+        location: record.location,
         lat: record.lat,
         lng: record.lng,
         user_agent: record.userAgent,
@@ -700,8 +788,9 @@ export default async function handler(req, res) {
       }
 
       const ip = extractClientIp(req);
-      const city = safeDecodeHeader(req.headers['x-vercel-ip-city'], 'Unknown');
-      const country = formatCountryDisplay(req.headers['x-vercel-ip-country']);
+      const rawCountryHeader = safeDecodeHeader(req.headers['x-vercel-ip-country'], '');
+      let city = safeDecodeHeader(req.headers['x-vercel-ip-city'], 'Unknown');
+      let country = formatCountryDisplay(req.headers['x-vercel-ip-country']);
 
       const clientGpsLat = body.locationSource === 'gps' ? parseCoordinate(body.lat, -90, 90, 6) : null;
       const clientGpsLng = body.locationSource === 'gps' ? parseCoordinate(body.lng, -180, 180, 6) : null;
@@ -718,6 +807,16 @@ export default async function handler(req, res) {
         : parseCoordinate(req.headers['x-vercel-ip-longitude'], -180, 180, 4);
       const locationSource = hasValidClientGps ? 'gps' : 'ip';
 
+      let location = buildIpFallbackLocation(city, country);
+      if (hasValidClientGps) {
+        const geo = await reverseGeocodeGpsArea(lat, lng, city, rawCountryHeader);
+        if (geo && geo.location) {
+          location = geo.location;
+          if (geo.areaOrCity) city = geo.areaOrCity;
+          if (geo.countryDisplay) country = geo.countryDisplay;
+        }
+      }
+
       const userAgent = String(req.headers['user-agent'] || '').slice(0, 500);
       const device = parseUserAgentLabel(userAgent);
       const deviceId = sanitizeDeviceId(body.deviceId);
@@ -731,6 +830,7 @@ export default async function handler(req, res) {
         ip,
         city,
         country,
+        location,
         lat,
         lng,
         locationSource,
