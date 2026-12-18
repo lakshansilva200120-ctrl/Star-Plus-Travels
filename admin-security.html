@@ -6,7 +6,7 @@
   <title>Security &amp; Active Sessions | Operations Hub | Star Plus Travel &amp; Tourism LLC</title>
   <meta name="description" content="Protected Security & Active Sessions audit console for Star Plus Travel & Tourism LLC Operations Hub.">
   <meta name="robots" content="noindex, nofollow">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://unpkg.com https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data: blob: https://unpkg.com https://*.basemaps.cartocdn.com https://basemaps.cartocdn.com https://*.tile.openstreetmap.org https://tile.openstreetmap.org; connect-src 'self' https://wzxeuqoaafnchgeaibzn.supabase.co https://unpkg.com https://*.basemaps.cartocdn.com https://*.tile.openstreetmap.org;">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://unpkg.com https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data: blob: https://unpkg.com https://server.arcgisonline.com https://*.arcgisonline.com https://*.basemaps.cartocdn.com https://basemaps.cartocdn.com https://*.tile.openstreetmap.org https://tile.openstreetmap.org; connect-src 'self' https://wzxeuqoaafnchgeaibzn.supabase.co https://unpkg.com https://server.arcgisonline.com https://*.arcgisonline.com https://*.basemaps.cartocdn.com https://*.tile.openstreetmap.org;">
 
   <!-- Favicon Suite -->
   <link rel="icon" type="image/x-icon" href="favicon.ico">
@@ -104,9 +104,9 @@
       max-height: none !important;
     }
 
-    /* Luxury dark theme filter applied strictly to OpenStreetMap tile pane (markers & popups stay true gold/dark) */
+    /* Native dark Esri World Dark Gray Canvas tiles require no invert filter */
     #security-map .leaflet-tile-pane {
-      filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
+      filter: none;
     }
 
     .session-row-selected {
@@ -791,10 +791,15 @@
           scrollWheelZoom: true
         });
 
-        // Free OpenStreetMap tiles (zero API key, zero watermark, styled with dark CSS tile-pane filter)
-        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          attribution: '&copy; OpenStreetMap contributors',
-          maxZoom: 19
+        // Free, no-API-key Esri World Dark Gray Canvas + English Reference Labels
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+          attribution: 'Tiles &copy; Esri',
+          maxZoom: 16
+        }).addTo(leafletMap);
+
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
+          attribution: 'Labels &copy; Esri',
+          maxZoom: 16
         }).addTo(leafletMap);
 
         markersLayer = L.layerGroup().addTo(leafletMap);
