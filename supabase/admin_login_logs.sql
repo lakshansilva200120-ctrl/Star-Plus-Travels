@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS public.admin_login_logs (
   country TEXT NOT NULL DEFAULT 'Unknown',
   lat DOUBLE PRECISION NULL,
   lng DOUBLE PRECISION NULL,
+  location_source TEXT NOT NULL DEFAULT 'ip',
   user_agent TEXT NOT NULL DEFAULT '',
   device_label TEXT NOT NULL DEFAULT 'Unknown Browser',
   device_id TEXT NOT NULL DEFAULT 'Unknown',
@@ -18,6 +19,9 @@ CREATE TABLE IF NOT EXISTS public.admin_login_logs (
   last_seen TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE public.admin_login_logs
+  ADD COLUMN IF NOT EXISTS location_source TEXT NOT NULL DEFAULT 'ip';
 
 ALTER TABLE public.admin_login_logs
   ADD COLUMN IF NOT EXISTS device_id TEXT NOT NULL DEFAULT 'Unknown';

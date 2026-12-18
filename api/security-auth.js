@@ -146,11 +146,11 @@ function extractClientIp(req) {
   return rawIp.replace(/^::ffff:/i, '');
 }
 
-function parseCoordinate(raw, min, max) {
+function parseCoordinate(raw, min, max, decimals = 6) {
   if (raw === undefined || raw === null || raw === '') return null;
   const num = Number.parseFloat(String(raw).trim());
   if (!Number.isFinite(num) || num < min || num > max) return null;
-  return Number(num.toFixed(4));
+  return Number(num.toFixed(decimals));
 }
 
 function formatCountryDisplay(codeRaw) {
@@ -258,6 +258,7 @@ function normalizeRowToSession(row) {
     device: String(row.device || row.device_label || parseUserAgentLabel(row.userAgent || row.user_agent || '')),
     deviceId: sanitizeDeviceId(row.deviceId || row.device_id || ''),
     screen: sanitizeScreenResolution(row.screen || row.screen_resolution || ''),
+    locationSource: (row.locationSource === 'gps' || row.location_source === 'gps') ? 'gps' : 'ip',
     isActive: row.isActive === true || row.is_active === true,
     lastSeen: String(row.lastSeen || row.last_seen || createdTs),
     timestamp: createdTs
@@ -340,6 +341,7 @@ async function appendAndFetchSessions(record) {
         device_label: record.device,
         device_id: record.deviceId,
         screen: record.screen,
+        location_source: record.locationSource,
         is_active: record.isActive,
         last_seen: record.lastSeen,
         created_at: record.timestamp
@@ -607,8 +609,22 @@ export default async function handler(req, res) {
       const ip = extractClientIp(req);
       const city = safeDecodeHeader(req.headers['x-vercel-ip-city'], 'Unknown');
       const country = formatCountryDisplay(req.headers['x-vercel-ip-country']);
-      const lat = parseCoordinate(req.headers['x-vercel-ip-latitude'], -90, 90);
-      const lng = parseCoordinate(req.headers['x-vercel-ip-longitude'], -180, 180);
+
+      const clientGpsLat = body.locationSource === 'gps' ? parseCoordinate(body.lat, -90, 90, 6) : null;
+      const clientGpsLng = body.locationSource === 'gps' ? parseCoordinate(body.lng, -180, 180, 6) : null;
+      const hasValidClientGps =
+        clientGpsLat !== null &&
+        clientGpsLng !== null &&
+        !(clientGpsLat === 0 && clientGpsLng === 0);
+
+      const lat = hasValidClientGps
+        ? clientGpsLat
+        : parseCoordinate(req.headers['x-vercel-ip-latitude'], -90, 90, 4);
+      const lng = hasValidClientGps
+        ? clientGpsLng
+        : parseCoordinate(req.headers['x-vercel-ip-longitude'], -180, 180, 4);
+      const locationSource = hasValidClientGps ? 'gps' : 'ip';
+
       const userAgent = String(req.headers['user-agent'] || '').slice(0, 500);
       const device = parseUserAgentLabel(userAgent);
       const deviceId = sanitizeDeviceId(body.deviceId);
@@ -624,6 +640,7 @@ export default async function handler(req, res) {
         country,
         lat,
         lng,
+        locationSource,
         userAgent,
         device,
         deviceId,

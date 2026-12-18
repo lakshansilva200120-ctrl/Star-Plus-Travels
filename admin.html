@@ -1337,6 +1337,61 @@
         return '';
       }
 
+      // Optional Browser Geolocation capture with strict 4-second hard timeout so login never hangs
+      function captureOptionalBrowserGps(timeoutMs = 4000) {
+        return new Promise((resolve) => {
+          if (typeof navigator === 'undefined' || !navigator.geolocation || typeof navigator.geolocation.getCurrentPosition !== 'function') {
+            resolve(null);
+            return;
+          }
+          let settled = false;
+          const timer = setTimeout(() => {
+            if (!settled) {
+              settled = true;
+              resolve(null);
+            }
+          }, timeoutMs);
+
+          try {
+            navigator.geolocation.getCurrentPosition(
+              (pos) => {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timer);
+                const lat = pos && pos.coords ? pos.coords.latitude : NaN;
+                const lng = pos && pos.coords ? pos.coords.longitude : NaN;
+                if (Number.isFinite(lat) && Number.isFinite(lng) && !(lat === 0 && lng === 0)) {
+                  resolve({
+                    lat: Number(lat.toFixed(6)),
+                    lng: Number(lng.toFixed(6)),
+                    locationSource: 'gps'
+                  });
+                } else {
+                  resolve(null);
+                }
+              },
+              () => {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timer);
+                resolve(null);
+              },
+              {
+                enableHighAccuracy: true,
+                timeout: timeoutMs,
+                maximumAge: 60000
+              }
+            );
+          } catch {
+            if (!settled) {
+              settled = true;
+              clearTimeout(timer);
+              resolve(null);
+            }
+          }
+        });
+      }
+
       const HEARTBEAT_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
       let opsHeartbeatTimer = null;
 
@@ -1507,6 +1562,17 @@
         if (loginSubmitBtnText) loginSubmitBtnText.textContent = 'Authenticating...';
 
         try {
+          const gpsLocation = await captureOptionalBrowserGps(4000);
+          const loginPayload = {
+            username: username,
+            passcode: entered,
+            deviceId: getOrCreatePersistentDeviceId(),
+            screen: getScreenMetadata(),
+            ...(gpsLocation
+              ? { lat: gpsLocation.lat, lng: gpsLocation.lng, locationSource: 'gps' }
+              : { locationSource: 'ip' })
+          };
+
           const res = await fetch('/api/admin-login', {
             method: 'POST',
             credentials: 'same-origin',
@@ -1514,12 +1580,7 @@
               'Content-Type': 'application/json',
               'Accept': 'application/json'
             },
-            body: JSON.stringify({
-              username: username,
-              passcode: entered,
-              deviceId: getOrCreatePersistentDeviceId(),
-              screen: getScreenMetadata()
-            })
+            body: JSON.stringify(loginPayload)
           });
 
           let data = {};
