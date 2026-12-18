@@ -14,6 +14,8 @@ CREATE TABLE IF NOT EXISTS public.admin_login_logs (
   device_label TEXT NOT NULL DEFAULT 'Unknown Browser',
   device_id TEXT NOT NULL DEFAULT 'Unknown',
   screen TEXT NOT NULL DEFAULT '',
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  last_seen TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
@@ -22,6 +24,12 @@ ALTER TABLE public.admin_login_logs
 
 ALTER TABLE public.admin_login_logs
   ADD COLUMN IF NOT EXISTS screen TEXT NOT NULL DEFAULT '';
+
+ALTER TABLE public.admin_login_logs
+  ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT FALSE;
+
+ALTER TABLE public.admin_login_logs
+  ADD COLUMN IF NOT EXISTS last_seen TIMESTAMPTZ NOT NULL DEFAULT NOW();
 
 CREATE INDEX IF NOT EXISTS idx_admin_login_logs_created_at
   ON public.admin_login_logs (created_at DESC);

@@ -245,6 +245,7 @@ function sanitizeScreenResolution(raw) {
 
 function normalizeRowToSession(row) {
   if (!row || typeof row !== 'object') return null;
+  const createdTs = String(row.timestamp || row.created_at || new Date().toISOString());
   return {
     id: String(row.id || `sess_${Date.now()}`),
     adminUser: String(row.adminUser || row.admin_user || row.username || 'Security Admin'),
@@ -257,7 +258,9 @@ function normalizeRowToSession(row) {
     device: String(row.device || row.device_label || parseUserAgentLabel(row.userAgent || row.user_agent || '')),
     deviceId: sanitizeDeviceId(row.deviceId || row.device_id || ''),
     screen: sanitizeScreenResolution(row.screen || row.screen_resolution || ''),
-    timestamp: String(row.timestamp || row.created_at || new Date().toISOString())
+    isActive: row.isActive === true || row.is_active === true,
+    lastSeen: String(row.lastSeen || row.last_seen || createdTs),
+    timestamp: createdTs
   };
 }
 
@@ -337,6 +340,8 @@ async function appendAndFetchSessions(record) {
         device_label: record.device,
         device_id: record.deviceId,
         screen: record.screen,
+        is_active: record.isActive,
+        last_seen: record.lastSeen,
         created_at: record.timestamp
       })
     });
@@ -416,6 +421,76 @@ async function appendAndFetchSessions(record) {
   return merged;
 }
 
+async function updateSecuritySessionActivity({ sessionId, deviceId, isActive }) {
+  const { url, key } = getSupabaseConfig();
+  const headers = {
+    'apikey': key,
+    'Authorization': `Bearer ${key}`,
+    'Content-Type': 'application/json; charset=utf-8',
+    'Accept': 'application/json'
+  };
+  const nowIso = new Date().toISOString();
+  const cleanDevId = sanitizeDeviceId(deviceId || '');
+
+  if (sessionId) {
+    try {
+      await fetch(`${url}/rest/v1/admin_login_logs?id=eq.${encodeURIComponent(sessionId)}`, {
+        method: 'PATCH',
+        headers: { ...headers, 'Prefer': 'return=minimal' },
+        body: JSON.stringify({
+          is_active: Boolean(isActive),
+          last_seen: nowIso
+        })
+      });
+    } catch {}
+  }
+
+  const existing = await fetchStoredSessions();
+  if (!existing.length) return existing;
+
+  let matched = false;
+  const updated = existing.map((s) => {
+    if (!s) return s;
+    if (!matched && sessionId && s.id === sessionId) {
+      matched = true;
+      return {
+        ...s,
+        deviceId: s.deviceId && s.deviceId !== 'Unknown' ? s.deviceId : cleanDevId,
+        isActive: Boolean(isActive),
+        lastSeen: nowIso
+      };
+    }
+    return s;
+  });
+
+  if (!matched) return existing;
+  memoryLogsCache = updated;
+
+  try {
+    const encryptedVault = encryptLogsPayload(updated);
+    await fetch(`${url}/rest/v1/site_pricing`, {
+      method: 'POST',
+      headers: {
+        ...headers,
+        'Prefer': 'resolution=merge-duplicates,return=minimal'
+      },
+      body: JSON.stringify({
+        package_id: VAULT_ROW_ID,
+        aed: 0,
+        usd: 0,
+        duration: 'system_vault',
+        promo_badge: encryptedVault,
+        is_available: false,
+        updated_at: nowIso
+      })
+    });
+  } catch (err) {
+    console.warn('[api/security-auth] Heartbeat/logout vault update failed:', err.message);
+  }
+
+  return updated;
+}
+
 async function readJsonBody(req) {
   if (req.body && typeof req.body === 'object') {
     return req.body;
@@ -483,10 +558,33 @@ export default async function handler(req, res) {
     });
   }
 
-  // POST: Authenticate strictly against SECURITY_ADMIN_USER & SECURITY_ADMIN_PASS
+  // POST: Authenticate strictly against SECURITY_ADMIN_USER & SECURITY_ADMIN_PASS (or heartbeat/logout active session)
   if (req.method === 'POST') {
     try {
       const body = await readJsonBody(req);
+      const action = typeof body.action === 'string' ? body.action.trim() : 'login';
+
+      if (action === 'heartbeat' || action === 'logout') {
+        const authHeader = req.headers['authorization'] || '';
+        const token = authHeader.replace(/^Bearer\s+/i, '').trim();
+        if (!verifySecurityToken(token, configuredUser, configuredPass)) {
+          return res.status(401).json({
+            error: 'Unauthorized security session.'
+          });
+        }
+        const targetSid = typeof body.sessionId === 'string' ? body.sessionId.trim() : '';
+        const updatedSessions = await updateSecuritySessionActivity({
+          sessionId: targetSid,
+          deviceId: body.deviceId,
+          isActive: action === 'heartbeat'
+        });
+        return res.status(200).json({
+          success: true,
+          active: action === 'heartbeat',
+          sessions: updatedSessions
+        });
+      }
+
       const submittedUser = typeof body.username === 'string' ? body.username.trim() : '';
       const submittedPass = typeof body.password === 'string' ? body.password.trim() : '';
 
@@ -530,6 +628,8 @@ export default async function handler(req, res) {
         device,
         deviceId,
         screen,
+        isActive: true,
+        lastSeen: timestamp,
         timestamp
       };
 

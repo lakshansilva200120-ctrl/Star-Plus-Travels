@@ -1337,7 +1337,45 @@
         return '';
       }
 
+      const HEARTBEAT_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
+      let opsHeartbeatTimer = null;
+
+      function stopOpsSessionHeartbeat() {
+        if (opsHeartbeatTimer) {
+          clearInterval(opsHeartbeatTimer);
+          opsHeartbeatTimer = null;
+        }
+      }
+
+      function pingOpsSessionHeartbeat() {
+        const token = sessionStorage.getItem(AUTH_STORAGE_KEY);
+        if (!hasSignedOpsTokenFormat(token)) {
+          stopOpsSessionHeartbeat();
+          return;
+        }
+        const sessionId = sessionStorage.getItem(SESSION_LOGGED_KEY) || '';
+        fetch('/api/admin-login', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + token
+          },
+          body: JSON.stringify({
+            action: 'heartbeat',
+            sessionId: sessionId,
+            deviceId: getOrCreatePersistentDeviceId()
+          })
+        }).catch(() => {});
+      }
+
+      function startOpsSessionHeartbeat() {
+        stopOpsSessionHeartbeat();
+        opsHeartbeatTimer = setInterval(pingOpsSessionHeartbeat, HEARTBEAT_INTERVAL_MS);
+      }
+
       function clearOpsSessionState() {
+        stopOpsSessionHeartbeat();
         try {
           sessionStorage.removeItem(AUTH_STORAGE_KEY);
           sessionStorage.removeItem(LEGACY_AUTH_KEY);
@@ -1379,6 +1417,7 @@
           dashboard.setAttribute('aria-hidden', 'false');
         }
         initDashboard();
+        startOpsSessionHeartbeat();
         if (typeof window.loadAdminTotalViews === 'function') {
           window.loadAdminTotalViews();
         }
@@ -1426,7 +1465,11 @@
           if (data && data.authenticated === true) {
             const resolvedUser = data.adminUser || sessionStorage.getItem(USER_STORAGE_KEY) || 'Operations Specialist';
             sessionStorage.setItem(USER_STORAGE_KEY, resolvedUser);
+            if (data.sessionId) {
+              sessionStorage.setItem(SESSION_LOGGED_KEY, data.sessionId);
+            }
             unlockAuthenticatedDashboard(resolvedUser);
+            pingOpsSessionHeartbeat();
           } else {
             clearOpsSessionState();
             lockAndShowLoginScreen();
@@ -1498,6 +1541,9 @@
           const resolvedUser = data.adminUser || username;
           sessionStorage.setItem(AUTH_STORAGE_KEY, data.token);
           sessionStorage.setItem(USER_STORAGE_KEY, resolvedUser);
+          if (data.sessionId) {
+            sessionStorage.setItem(SESSION_LOGGED_KEY, data.sessionId);
+          }
           unlockAuthenticatedDashboard(resolvedUser);
           showToast('Authentication Successful', 'Welcome to Starplus Operations Hub');
         } catch {
@@ -1516,14 +1562,26 @@
         icon.className = isPassword ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye';
       });
 
-      // Logout handler: clears session token & cookie and immediately returns to login screen
+      // Logout handler: sets isActive: false, clears session token & cookie, and immediately returns to login screen
       logoutBtn.addEventListener('click', () => {
+        const activeToken = sessionStorage.getItem(AUTH_STORAGE_KEY) || '';
+        const activeSessionId = sessionStorage.getItem(SESSION_LOGGED_KEY) || '';
+        const activeDeviceId = getOrCreatePersistentDeviceId();
+
         clearOpsSessionState();
         fetch('/api/admin-login', {
           method: 'POST',
+          keepalive: true,
           credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'logout' })
+          headers: {
+            'Content-Type': 'application/json',
+            ...(activeToken ? { 'Authorization': 'Bearer ' + activeToken } : {})
+          },
+          body: JSON.stringify({
+            action: 'logout',
+            sessionId: activeSessionId,
+            deviceId: activeDeviceId
+          })
         }).catch(() => {});
 
         if (identifierField) {

@@ -157,11 +157,11 @@
       color: #fbbf24 !important;
     }
 
-    /* Gold Pulsing Session Pin */
+    /* Color-Coded Session Map Pins: Active (#22c55e), Own Device (#facc15), Other Login (#ef4444) */
     .sp-map-pin-wrap {
       position: relative;
-      width: 24px;
-      height: 24px;
+      width: 26px;
+      height: 26px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -170,21 +170,31 @@
       position: absolute;
       inset: 0;
       border-radius: 9999px;
-      background: rgba(212, 175, 55, 0.35);
-      animation: spPinPulse 2.2s ease-out infinite;
+      background: rgba(34, 197, 94, 0.42);
+      animation: spPinPulse 2s ease-out infinite;
     }
     .sp-map-pin-core {
       position: relative;
-      width: 13px;
-      height: 13px;
+      width: 14px;
+      height: 14px;
       border-radius: 9999px;
-      background: linear-gradient(135deg, #fde047, #d4af37);
-      border: 2px solid #0b1120;
-      box-shadow: 0 0 10px rgba(212, 175, 55, 0.85);
+      border: 2.5px solid #0b1120;
+    }
+    .sp-pin-active .sp-map-pin-core {
+      background: #22c55e;
+      box-shadow: 0 0 12px rgba(34, 197, 94, 0.9);
+    }
+    .sp-pin-own .sp-map-pin-core {
+      background: #facc15;
+      box-shadow: 0 0 10px rgba(250, 204, 21, 0.8);
+    }
+    .sp-pin-other .sp-map-pin-core {
+      background: #ef4444;
+      box-shadow: 0 0 10px rgba(239, 68, 68, 0.85);
     }
     @keyframes spPinPulse {
-      0% { transform: scale(0.7); opacity: 0.9; }
-      100% { transform: scale(2.1); opacity: 0; }
+      0% { transform: scale(0.65); opacity: 0.95; }
+      100% { transform: scale(2.15); opacity: 0; }
     }
 
     .sessions-table-scroll {
@@ -435,7 +445,7 @@
               <span>Recent Login Locations Map</span>
             </h2>
             <p class="text-xs text-slate-400 mt-0.5">
-              Click any gold pin on the map (or any row below) to inspect the admin user, IP address, and timestamp.
+              Click any pin on the map (or any row below) to inspect session status, device ownership, IP address, and last-seen timestamp.
             </p>
           </div>
 
@@ -444,6 +454,40 @@
             <i class="fa-solid fa-circle-info text-amber-400"></i>
             <span>IP-based locations are approximate (city/ISP level).</span>
           </div>
+        </div>
+
+        <!-- Compact Color-Coded Map Legend Directly Under Map Header -->
+        <div
+          id="securityMapLegend"
+          class="mt-3 pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3 text-xs"
+        >
+          <div class="flex flex-wrap items-center gap-4 sm:gap-5">
+            <span class="inline-flex items-center gap-2 text-slate-200 font-semibold">
+              <span class="relative inline-flex w-3 h-3 items-center justify-center">
+                <span class="absolute inset-0 rounded-full bg-emerald-400/55 animate-ping"></span>
+                <span class="relative w-2.5 h-2.5 rounded-full" style="background:#22c55e;"></span>
+              </span>
+              <span>Active Now</span>
+            </span>
+
+            <span class="text-slate-700">&bull;</span>
+
+            <span class="inline-flex items-center gap-2 text-slate-200 font-semibold">
+              <span class="w-2.5 h-2.5 rounded-full" style="background:#facc15;box-shadow:0 0 6px rgba(250,204,21,0.7);"></span>
+              <span>Your Device</span>
+            </span>
+
+            <span class="text-slate-700">&bull;</span>
+
+            <span class="inline-flex items-center gap-2 text-slate-200 font-semibold">
+              <span class="w-2.5 h-2.5 rounded-full" style="background:#ef4444;box-shadow:0 0 6px rgba(239,68,68,0.7);"></span>
+              <span>Other Login</span>
+            </span>
+          </div>
+
+          <span id="activeWindowSummaryBadge" class="text-[11px] text-slate-400 font-medium">
+            Active = heartbeat within 15 mins
+          </span>
         </div>
 
         <div
@@ -539,6 +583,9 @@
       const sessionUserEl = document.getElementById('securitySessionUser');
 
       const FALLBACK_DUBAI_COORDS = [25.2048, 55.2708];
+      const ACTIVE_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
+      const HEARTBEAT_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
+      let securityHeartbeatTimer = null;
       const KNOWN_CITY_COORDS = {
         'dubai': [25.2048, 55.2708],
         'deira': [25.2659, 55.3064],
@@ -612,7 +659,78 @@
         return 'Unknown';
       }
 
+      // Active ONLY if isActive === true AND lastSeen is within the last 15 minutes
+      function isSessionCurrentlyActive(session) {
+        if (!session || session.isActive !== true) return false;
+        const rawSeen = session.lastSeen || session.last_seen || '';
+        if (!rawSeen) return false;
+        const seenMs = new Date(rawSeen).getTime();
+        if (!Number.isFinite(seenMs)) return false;
+        return (Date.now() - seenMs) <= ACTIVE_WINDOW_MS;
+      }
+
+      // Compare session deviceId against viewer's localStorage deviceId (fallback: logged-in SECURITY_ADMIN_USER)
+      function isOwnDeviceSession(session, viewerDeviceId, viewerAdminUser) {
+        if (!session) return false;
+        const sessDev = session.deviceId && session.deviceId !== 'Unknown' && session.deviceId !== 'DEV-UNAVAIL'
+          ? String(session.deviceId).trim().toUpperCase()
+          : '';
+        const myDev = viewerDeviceId && viewerDeviceId !== 'Unknown' && viewerDeviceId !== 'DEV-UNAVAIL'
+          ? String(viewerDeviceId).trim().toUpperCase()
+          : '';
+
+        if (sessDev && myDev) {
+          return sessDev === myDev;
+        }
+        if (!sessDev && viewerAdminUser && session.adminUser) {
+          return String(session.adminUser).trim().toLowerCase() === String(viewerAdminUser).trim().toLowerCase();
+        }
+        return false;
+      }
+
+      function stopSecurityHeartbeat() {
+        if (securityHeartbeatTimer) {
+          clearInterval(securityHeartbeatTimer);
+          securityHeartbeatTimer = null;
+        }
+      }
+
+      function startSecurityHeartbeat() {
+        stopSecurityHeartbeat();
+        securityHeartbeatTimer = setInterval(async () => {
+          const token = sessionStorage.getItem(SECURITY_TOKEN_KEY);
+          const sessionId = sessionStorage.getItem(SECURITY_LOGGED_KEY) || '';
+          if (!hasSignedSecurityToken(token) || !sessionId) {
+            stopSecurityHeartbeat();
+            return;
+          }
+          try {
+            const res = await fetch('/api/security-auth', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + token
+              },
+              body: JSON.stringify({
+                action: 'heartbeat',
+                sessionId: sessionId,
+                deviceId: getOrCreatePersistentDeviceId()
+              })
+            });
+            if (res.ok) {
+              const data = await res.json();
+              if (Array.isArray(data.sessions)) {
+                renderKpis(data.sessions);
+                renderMapMarkers(data.sessions);
+                renderSessionsTable(data.sessions);
+              }
+            }
+          } catch {}
+        }, HEARTBEAT_INTERVAL_MS);
+      }
+
       function clearSecuritySession() {
+        stopSecurityHeartbeat();
         sessionStorage.removeItem(SECURITY_TOKEN_KEY);
         sessionStorage.removeItem(SECURITY_USER_KEY);
         sessionStorage.removeItem(SECURITY_LOGGED_KEY);
@@ -644,6 +762,7 @@
           }
 
           // 2. Initialize Leaflet map ONLY AFTER dashboard container is visible in layout
+          startSecurityHeartbeat();
           window.requestAnimationFrame(() => {
             initSecurityConsole(prefetchedSessions);
           });
@@ -749,10 +868,29 @@
         });
       }
 
-      // Logout Handler
+      // Logout Handler: marks security session isActive: false before clearing token
       if (logoutBtn) {
         logoutBtn.addEventListener('click', () => {
+          const activeToken = sessionStorage.getItem(SECURITY_TOKEN_KEY) || '';
+          const activeSid = sessionStorage.getItem(SECURITY_LOGGED_KEY) || '';
+          const activeDevId = getOrCreatePersistentDeviceId();
           clearSecuritySession();
+
+          if (activeToken && activeSid) {
+            fetch('/api/security-auth', {
+              method: 'POST',
+              keepalive: true,
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + activeToken
+              },
+              body: JSON.stringify({
+                action: 'logout',
+                sessionId: activeSid,
+                deviceId: activeDevId
+              })
+            }).catch(() => {});
+          }
           checkAuth();
         });
       }
@@ -939,13 +1077,33 @@
         const boundsCoords = [];
         const coordSeenCounts = {};
         let fallbackCount = 0;
+        let activeCount = 0;
 
-        const goldPinIcon = L.divIcon({
-          className: 'sp-custom-gold-marker',
-          html: '<div class="sp-map-pin-wrap"><span class="sp-map-pin-pulse"></span><span class="sp-map-pin-core"></span></div>',
-          iconSize: [24, 24],
-          iconAnchor: [12, 12],
-          popupAnchor: [0, -12]
+        const viewerDeviceId = getOrCreatePersistentDeviceId();
+        const viewerAdminUser = sessionStorage.getItem(SECURITY_USER_KEY) || '';
+
+        const activePinIcon = L.divIcon({
+          className: 'sp-custom-marker-active',
+          html: '<div class="sp-map-pin-wrap sp-pin-active"><span class="sp-map-pin-pulse"></span><span class="sp-map-pin-core"></span></div>',
+          iconSize: [26, 26],
+          iconAnchor: [13, 13],
+          popupAnchor: [0, -13]
+        });
+
+        const ownDevicePinIcon = L.divIcon({
+          className: 'sp-custom-marker-own',
+          html: '<div class="sp-map-pin-wrap sp-pin-own"><span class="sp-map-pin-core"></span></div>',
+          iconSize: [26, 26],
+          iconAnchor: [13, 13],
+          popupAnchor: [0, -13]
+        });
+
+        const otherDevicePinIcon = L.divIcon({
+          className: 'sp-custom-marker-other',
+          html: '<div class="sp-map-pin-wrap sp-pin-other"><span class="sp-map-pin-core"></span></div>',
+          iconSize: [26, 26],
+          iconAnchor: [13, 13],
+          popupAnchor: [0, -13]
         });
 
         (Array.isArray(sessions) ? sessions : []).forEach((s, index) => {
@@ -955,6 +1113,10 @@
           if (resolved.isFallback) {
             fallbackCount++;
           }
+
+          const isActiveNow = isSessionCurrentlyActive(s);
+          if (isActiveNow) activeCount++;
+          const isOwnDevice = isOwnDeviceSession(s, viewerDeviceId, viewerAdminUser);
 
           const baseLat = resolved.coords[0];
           const baseLng = resolved.coords[1];
@@ -968,35 +1130,62 @@
           const plotLat = baseLat + radius * Math.cos(angle);
           const plotLng = baseLng + radius * Math.sin(angle);
 
-          const ts = formatTimestamp(s.timestamp);
+          const lastSeenFormatted = formatTimestamp(s.lastSeen || s.timestamp);
           const rawLoc = formatLocationText(s);
           const locLabel = resolved.isFallback && rawLoc === 'Unknown'
             ? 'Dubai, UAE (Fallback Center)'
             : (resolved.isFallback ? rawLoc + ' (Approx. Fallback)' : rawLoc);
           const devIdLabel = formatDeviceIdBadgeText(s);
 
+          const statusBadgeHtml = isActiveNow
+            ? '<span style="padding:2px 8px;border-radius:9999px;font-size:10px;font-weight:700;background:rgba(34,197,94,0.18);color:#4ade80;border:1px solid rgba(34,197,94,0.45);">Active</span>'
+            : '<span style="padding:2px 8px;border-radius:9999px;font-size:10px;font-weight:700;background:rgba(148,163,184,0.14);color:#94a3b8;border:1px solid rgba(148,163,184,0.3);">Ended</span>';
+
+          const ownerBadgeHtml = isOwnDevice
+            ? '<span style="padding:2px 8px;border-radius:9999px;font-size:10px;font-weight:700;background:rgba(250,204,21,0.16);color:#fde047;border:1px solid rgba(250,204,21,0.42);">This Device</span>'
+            : '<span style="padding:2px 8px;border-radius:9999px;font-size:10px;font-weight:700;background:rgba(239,68,68,0.16);color:#fca5a5;border:1px solid rgba(239,68,68,0.42);">Other Device</span>';
+
           const popupHtml =
-            '<div style="min-width:225px;padding:2px 0;">' +
-              '<div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">' +
-                '<span style="width:8px;height:8px;border-radius:9999px;background:#34d399;display:inline-block;"></span>' +
-                '<strong style="color:#fbbf24;font-size:13px;">' + escapeHtml(s.adminUser || 'Admin') + '</strong>' +
+            '<div style="min-width:240px;padding:3px 0;">' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:7px;flex-wrap:wrap;">' +
+                '<strong style="color:#f8fafc;font-size:13px;">' + escapeHtml(s.adminUser || 'Admin') + '</strong>' +
+                '<div style="display:inline-flex;align-items:center;gap:4px;">' +
+                  statusBadgeHtml +
+                  ownerBadgeHtml +
+                '</div>' +
               '</div>' +
-              '<div style="font-size:11.5px;color:#e2e8f0;line-height:1.55;">' +
+              '<div style="font-size:11.5px;color:#e2e8f0;line-height:1.6;">' +
+                '<div><span style="color:#94a3b8;">Status:</span> <strong>' + (isActiveNow ? 'Active' : 'Ended') + '</strong> &bull; <span style="color:#94a3b8;">Label:</span> <strong>' + (isOwnDevice ? 'This Device' : 'Other Device') + '</strong></div>' +
+                '<div><span style="color:#94a3b8;">Device ID:</span> <code style="color:#fde047;font-size:11px;">' + escapeHtml(devIdLabel) + '</code></div>' +
+                '<div><span style="color:#94a3b8;">IP Address:</span> <code style="color:#38bdf8;font-size:11px;">' + escapeHtml(s.ip || 'Unknown') + '</code></div>' +
                 '<div><span style="color:#94a3b8;">Location:</span> <strong>' + escapeHtml(locLabel) + '</strong></div>' +
-                '<div><span style="color:#94a3b8;">IP Address:</span> <code style="color:#fcd34d;font-size:11px;">' + escapeHtml(s.ip || 'Unknown') + '</code></div>' +
-                '<div><span style="color:#94a3b8;">Device:</span> ' + escapeHtml(s.device || 'Web Browser') + '</div>' +
-                '<div><span style="color:#94a3b8;">Device ID:</span> <code style="color:#38bdf8;font-size:11px;">' + escapeHtml(devIdLabel) + '</code></div>' +
-                '<div style="margin-top:4px;padding-top:4px;border-top:1px solid rgba(148,163,184,0.18);color:#94a3b8;font-size:10.5px;">' +
-                  escapeHtml(ts.full) +
+                '<div><span style="color:#94a3b8;">Device/Browser:</span> ' + escapeHtml(s.device || 'Web Browser') + '</div>' +
+                '<div style="margin-top:5px;padding-top:5px;border-top:1px solid rgba(148,163,184,0.18);color:#94a3b8;font-size:10.5px;">' +
+                  'Last Seen: <strong style="color:#cbd5e1;">' + escapeHtml(lastSeenFormatted.full) + '</strong> (' + escapeHtml(lastSeenFormatted.relative) + ')' +
                 '</div>' +
               '</div>' +
             '</div>';
 
-          const marker = L.marker([plotLat, plotLng], { icon: goldPinIcon }).bindPopup(popupHtml);
+          const chosenIcon = isActiveNow
+            ? activePinIcon
+            : (isOwnDevice ? ownDevicePinIcon : otherDevicePinIcon);
+          const zOffset = isActiveNow ? 1000 : (isOwnDevice ? 500 : 200);
+
+          const marker = L.marker([plotLat, plotLng], {
+            icon: chosenIcon,
+            zIndexOffset: zOffset
+          }).bindPopup(popupHtml);
+
           markersLayer.addLayer(marker);
           markerBySessionId[sid] = { marker, lat: plotLat, lng: plotLng };
           boundsCoords.push([plotLat, plotLng]);
         });
+
+        const summaryBadge = document.getElementById('activeWindowSummaryBadge');
+        if (summaryBadge) {
+          summaryBadge.textContent =
+            activeCount + (activeCount === 1 ? ' active session now' : ' active sessions now') + ' (15m heartbeat window)';
+        }
 
         const noCoordsEl = document.getElementById('mapNoCoordsNotice');
         const noCoordsText = document.getElementById('mapNoCoordsText');
@@ -1041,38 +1230,51 @@
           return;
         }
 
-        const currentLoggedId = sessionStorage.getItem(SECURITY_LOGGED_KEY) || '';
         const thisBrowserDeviceId = getOrCreatePersistentDeviceId();
+        const viewerAdminUser = sessionStorage.getItem(SECURITY_USER_KEY) || '';
 
         tbody.innerHTML = sessions.map((s, index) => {
           const sid = String(s.id || ('sess_idx_' + index));
           const ts = formatTimestamp(s.timestamp);
+          const seenTs = formatTimestamp(s.lastSeen || s.timestamp);
           const loc = formatLocationText(s);
           const hasExactCoords = Boolean(parseValidLatLng(s.lat, s.lng));
-          const isCurrent = (currentLoggedId && sid === currentLoggedId) || (!currentLoggedId && index === 0);
+          const isActiveNow = isSessionCurrentlyActive(s);
+          const isOwnDevice = isOwnDeviceSession(s, thisBrowserDeviceId, viewerAdminUser);
           const isMobileDevice = /iPhone|iPad|Android|Mobile/i.test((s.device || '') + ' ' + (s.userAgent || ''));
           const initial = (String(s.adminUser || 'A').trim().charAt(0) || 'A').toUpperCase();
           const deviceIdDisplay = formatDeviceIdBadgeText(s);
           const hasKnownDeviceId = s.deviceId && s.deviceId !== 'Unknown';
-          const isThisDevice = hasKnownDeviceId && s.deviceId === thisBrowserDeviceId;
+
+          const statusPill = isActiveNow
+            ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 inline-flex items-center gap-1">' +
+                '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>' +
+                '<span>Active</span>' +
+              '</span>'
+            : '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-800/90 text-slate-400 border border-slate-700/70">Ended</span>';
+
+          const ownerTag = isOwnDevice
+            ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/35">This Device</span>'
+            : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/35">Other</span>';
 
           return (
             '<tr data-session-id="' + escapeHtml(sid) + '" title="Click to locate session on map" class="hover:bg-slate-900/75 transition-colors cursor-pointer">' +
               '<td class="py-3.5 px-4 whitespace-nowrap">' +
                 '<div class="font-semibold text-white flex items-center gap-2">' +
                   '<span>' + escapeHtml(ts.full) + '</span>' +
-                  (isCurrent
-                    ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Active</span>'
-                    : '') +
+                  statusPill +
                 '</div>' +
-                '<div class="text-[11px] text-slate-500 mt-0.5" title="' + escapeHtml(ts.iso || '') + '">' + escapeHtml(ts.relative) + '</div>' +
+                '<div class="text-[11px] text-slate-500 mt-0.5" title="' + escapeHtml(seenTs.iso || '') + '">' +
+                  'Last seen ' + escapeHtml(seenTs.relative) +
+                '</div>' +
               '</td>' +
               '<td class="py-3.5 px-4 whitespace-nowrap">' +
-                '<div class="flex items-center gap-2.5">' +
-                  '<span class="w-7 h-7 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-300 font-bold text-xs inline-flex items-center justify-center shrink-0">' +
+                '<div class="flex items-center gap-2">' +
+                  '<span class="w-7 h-7 rounded-full ' + (isOwnDevice ? 'bg-amber-500/15 border-amber-500/40 text-amber-300' : 'bg-rose-500/15 border-rose-500/35 text-rose-300') + ' border font-bold text-xs inline-flex items-center justify-center shrink-0">' +
                     escapeHtml(initial) +
                   '</span>' +
                   '<span class="font-semibold text-slate-100">' + escapeHtml(s.adminUser || 'Admin') + '</span>' +
+                  ownerTag +
                 '</div>' +
               '</td>' +
               '<td class="py-3.5 px-4 whitespace-nowrap">' +
@@ -1097,14 +1299,14 @@
               '<td class="py-3.5 px-4 whitespace-nowrap">' +
                 (hasKnownDeviceId
                   ? '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-mono text-[11px] ' +
-                      (isThisDevice
+                      (isOwnDevice
                         ? 'bg-amber-500/15 border border-amber-500/40 text-amber-200'
-                        : 'bg-slate-900 border border-slate-700/80 text-cyan-300') +
-                      '" title="' + (isThisDevice ? 'Matches this browser Device ID' : 'Persistent browser Device ID & screen resolution') + '">' +
-                      '<i class="fa-solid fa-fingerprint text-[10px] ' + (isThisDevice ? 'text-amber-400' : 'text-cyan-400/80') + '"></i>' +
+                        : 'bg-rose-500/10 border border-rose-500/35 text-rose-200') +
+                      '" title="' + (isOwnDevice ? 'Matches this device (You)' : 'Logged in from another device') + '">' +
+                      '<i class="fa-solid fa-fingerprint text-[10px] ' + (isOwnDevice ? 'text-amber-400' : 'text-rose-400') + '"></i>' +
                       '<span>' + escapeHtml(deviceIdDisplay) + '</span>' +
                     '</span>'
-                  : '<span class="text-slate-500 font-mono text-[11px]">' + escapeHtml(deviceIdDisplay) + '</span>') +
+                  : '<span class="inline-flex items-center gap-1.5 font-mono text-[11px] text-slate-400">' + escapeHtml(deviceIdDisplay) + '</span>') +
               '</td>' +
             '</tr>'
           );
